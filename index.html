@@ -267,7 +267,7 @@ const state={csrf:'',account:null,isAdmin:false,clientId:'',googleNonce:'',view:
 const $=id=>document.getElementById(id);
 function notice(id,msg,err){const x=$(id);x.textContent=msg||'';x.className=err?'error':'small';}
 function setScreenHash(hash){
- const u=new URL(location.href);u.hash=hash;history.replaceState(null,'',u.pathname+u.search+u.hash);
+ const u=new URL(location.href);if(hash==='inicio')u.searchParams.delete('abrir');u.hash=hash;history.replaceState(null,'',u.pathname+u.search+u.hash);
 }
 function view(id){['welcomeView','chatView','profileView','adminView'].forEach(v=>$(v).hidden=v!==id);state.view=id;$('leaveChat').hidden=id==='welcomeView';}
 async function api(action,data={}){
@@ -428,8 +428,8 @@ async function pushSubscribe(){
      applicationServerKey:publicKeyBytes(state.vapidPublicKey)
    });
  }
- await api('push_subscribe',{role:state.isAdmin?'admin':'chat',endpoint:subscription.endpoint});
- reg.active?.postMessage({type:'chatgeb:notification-role',role:state.isAdmin?'admin':'chat'});
+ await api('push_subscribe',{role:state.isAdmin&&staffMode?'admin':'chat',endpoint:subscription.endpoint});
+ reg.active?.postMessage({type:'chatgeb:notification-role',role:state.isAdmin&&staffMode?'admin':'chat'});
  state.pushSubscribed=true;return true;
 }
 async function disableNotifications(){
@@ -603,7 +603,7 @@ async function loadChat(){
  const incoming=new Set(res.messages.filter(m=>m.sender==='operator').map(m=>m.id));
  if(state.chatSeen!==null){
    const fresh=[...incoming].filter(id=>!state.chatSeen.has(id));
-   if(fresh.length)toastNewMessage('Sua mensagem foi respondida.',requested);
+   /* Os avisos de todas as áreas são consultados separadamente. */
  }
  state.chatSeen=incoming;
  renderMessages('messages',res.messages,'visitor');
@@ -926,13 +926,29 @@ $('adminChannelFilter').addEventListener('change',()=>{
 });
 $('backAdmin').addEventListener('click',()=>{location.assign('./');});
 $('replyForm').addEventListener('submit',async event=>{event.preventDefault();if(!state.selectedThread)return;const msg=$('replyText').value.trim();if(!msg)return;$('replyButton').disabled=true;try{const r=await api('admin_reply',{thread:state.selectedThread,message:msg});$('replyText').value='';renderMessages('adminMessages',r.messages,'operator');notice('replyStatus','Resposta enviada.');await loadThreads();}catch(e){notice('replyStatus',e.message,true)}finally{$('replyButton').disabled=false;}});
+let lastNotificationId=null;
+async function checkAreaNotifications(){
+ if(!state.csrf)return;
+ try{
+  const role=state.isAdmin&&staffMode?'admin':'chat';
+  const res=await fetch('./api.php?action=notification_info&role='+role,{credentials:'same-origin',cache:'no-store'});
+  if(!res.ok)return;
+  const info=await res.json();
+  if(!info.ok)return;
+  if(lastNotificationId!==null && info.id && info.id!==lastNotificationId && Object.hasOwn(CHANNELS,info.channel)){
+   toastNewMessage(role==='admin'?'Nova mensagem na caixa de atendimento.':'Você recebeu uma resposta.',info.channel,role==='admin');
+  }
+  lastNotificationId=info.id||'';
+ }catch(_){}
+}
 setInterval(()=>{
  if(!state.csrf)return;
+ checkAreaNotifications();
  if(state.channel && (state.view==='chatView'||state.view==='welcomeView'))loadChat().catch(()=>{});
  if(state.isAdmin)loadThreads().catch(()=>{});
  if(state.view==='adminView'){loadAdminMessages().catch(()=>{});loadAdminMeetStatus().catch(()=>{});}
 },9000);
-(async()=>{try{const s=await api('status');state.csrf=s.csrf;state.googleNonce=s.googleNonce||'';state.ready=true;state.vapidPublicKey=s.vapidPublicKey||'';setAccount(s.account,s.isAdmin);initGoogle(s.googleClientId||'');await restoreNotifications();$('welcomeChannel').value=state.channel;
+(async()=>{try{const s=await api('status');state.csrf=s.csrf;state.googleNonce=s.googleNonce||'';state.ready=true;state.vapidPublicKey=s.vapidPublicKey||'';setAccount(s.account,s.isAdmin);initGoogle(s.googleClientId||'');await restoreNotifications();await checkAreaNotifications();$('welcomeChannel').value=state.channel;
  if(state.channel)$('chatChannel').value=state.channel;
  initArticles();
  if(staffMode&&!s.isAdmin){location.replace('./equipe/');return;}
