@@ -365,3 +365,20 @@ function chat_admin_reply(PDO $db, array $input, string $privateDir): never {
     geb_push_notify($db,$privateDir,'chat',(string)$owner['owner_type'],(string)$owner['owner_key']);
     response(['ok'=>true,'messages'=>chat_messages($db,$thread)]);
 }
+
+/** Retorna somente a área da última entrada autorizada, sem conteúdo de mensagens. */
+function chat_notification_channel(PDO $db, bool $admin): string {
+    if ($admin) {
+        if (!chat_is_admin(session_user($db))) return '';
+        $q=$db->query('SELECT t.channel FROM chat_messages m JOIN chat_threads t ON t.id=m.thread_id
+            WHERE m.sender="visitor" ORDER BY m.created_at DESC,m.id DESC LIMIT 1');
+    } else {
+        [$type,$owner]=chat_owner($db);
+        $q=$db->prepare('SELECT t.channel FROM chat_messages m JOIN chat_threads t ON t.id=m.thread_id
+            WHERE t.owner_type=? AND t.owner_key=? AND m.sender="operator"
+            ORDER BY m.created_at DESC,m.id DESC LIMIT 1');
+        $q->execute([$type,$owner]);
+    }
+    $channel=(string)$q->fetchColumn();
+    return array_key_exists($channel,chat_channels()) && $channel!=='institucional' ? $channel : '';
+}
