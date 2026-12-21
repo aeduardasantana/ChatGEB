@@ -1,0 +1,27 @@
+# ChatGEB — Atendimento do Grupo Eduarda Bispo
+
+Aplicação de atendimento multicanal do GEB, independente do AgenZap.
+
+**Produção planejada:** https://chatgeb.compassrosesystems.com.br/
+**Repositório:** https://github.com/aeduardasantana/ChatGEB
+**Hospedagem Locaweb:** `public_html/chatgeb/` (pasta indicada no painel).
+
+## Regras de separação
+
+- O **AgenZap** continua no endereço e diretório existentes; este repositório **não publica** no local dele.
+- O ChatGEB publica somente os arquivos próprios na pasta `public_html/chatgeb/`.
+- Histórico, contas e notificações do ChatGEB permanecem em um diretório privado da conta, fora de `public_html`. A transição pressupõe a *mesma conta física de hospedagem* e usa o diretório `.chatgeb-private` existente; não recria banco voluntariamente.
+- Sessões HTTP e permissões de notificação são vinculadas ao domínio. Após a mudança de domínio, visitantes anônimos podem precisar abrir uma nova sessão, e notificações devem ser autorizadas novamente; mensagens antigas permanecem registradas para a administração.
+- Google Sign-In exige cadastrar `https://chatgeb.compassrosesystems.com.br` entre as **Origens JavaScript autorizadas** do cliente OAuth já existente. Não adicionar segredo do cliente nem criar novo Client ID.
+- A publicação usa *GitHub Actions* e os secrets **HOST**, **USER** e **PASS** já cadastrados neste repositório. Não inserir valores FTP em código.
+- Após a implantação, homologar HTTPS, acesso Google, envio e resposta por área, Caixa de atendimento, pedido/aceite Google Meet, notificações e instalação PWA antes de substituir links de clientes.
+- A versão do ChatGEB na pasta antiga `/agenzap/chatgeb/` fica preservada como transição; não apague dados ou arquivos antigos até homologação.
+
+## Estrutura
+
+`index.html` — interface pública e administrativa por canal
+`equipe/index.html` — autenticação da administração
+`api.php`, `chat-functions.php`, `meet.php`, `push.php` — backend PHP/SQLite
+`manifest.webmanifest`, `sw.js`, `icon-geb.svg` — instalação e notificações
+
+Os módulos do Google Apps Script são um laboratório separado, **não** fazem parte do deploy deste repositório.
