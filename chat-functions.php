@@ -260,16 +260,19 @@ function chat_thread(PDO $db, bool $create, string $channel): ?string {
     return (string)$q->fetchColumn();
 }
 function chat_messages(PDO $db, string $thread): array {
-    $q=$db->prepare('SELECT id,sender,body,created_at FROM chat_messages WHERE thread_id=? ORDER BY created_at ASC,id ASC LIMIT 150');
+    $q=$db->prepare('SELECT m.id,m.sender,m.body,m.created_at,a.id attachment_id,a.name attachment_name,a.mime attachment_mime,a.size attachment_size,a.credit attachment_credit
+        FROM chat_messages m LEFT JOIN chat_attachments a ON a.message_id=m.id
+        WHERE m.thread_id=? ORDER BY m.created_at DESC,m.id DESC LIMIT 150');
     $q->execute([$thread]);
-    return array_map(static fn($x)=>['id'=>$x['id'],'sender'=>$x['sender'],'body'=>$x['body'],'time'=>(int)$x['created_at']],$q->fetchAll());
+    return array_map(static fn($x)=>['id'=>$x['id'],'sender'=>$x['sender'],'body'=>$x['body'],'time'=>(int)$x['created_at'],
+      'attachment'=>$x['attachment_id']?['id'=>$x['attachment_id'],'name'=>$x['attachment_name'],'mime'=>$x['attachment_mime'],'size'=>(int)$x['attachment_size'],'credit'=>$x['attachment_credit']]:null],array_reverse($q->fetchAll()));
 }
 function chat_history(PDO $db,array $input): never {
     $channel=chat_channel($input['channel']??'');
     $thread=chat_thread($db,false,$channel);
     response(['ok'=>true,'channel'=>$channel,'messages'=>$thread?chat_messages($db,$thread):[],'authenticated'=>!!session_user($db)]);
 }
-function chat_send(PDO $db, string $key, array $input, string $privateDir): never {
+function chat_send(PDO $db, string $key, array $input, string $privateDir, ?array $attachment=null): never {
     $channel=chat_channel($input['channel']??'');
     $body=trim((string)($input['message']??''));
     $length=chat_length($body);
@@ -292,8 +295,10 @@ function chat_send(PDO $db, string $key, array $input, string $privateDir): neve
         if ((int)$q->fetchColumn()>=250) { $db->rollBack(); fail('Limite diário de mensagens neste acesso alcançado.',429); }
         $thread=chat_thread($db,true,$channel);
         $db->prepare('INSERT INTO chat_limits(owner_hash,ip_hash,created_at) VALUES(?,?,?)')->execute([$hash,$ipHash,$now]);
+        $messageId=bin2hex(random_bytes(16));
         $db->prepare('INSERT INTO chat_messages(id,thread_id,sender,body,created_at) VALUES(?, ?,"visitor",?,?)')
-          ->execute([bin2hex(random_bytes(16)),$thread,$body,$now]);
+          ->execute([$messageId,$thread,$body,$now]);
+        if ($attachment) media_attach($db,$messageId,$attachment);
         $db->prepare('UPDATE chat_threads SET updated_at=?,device_type=? WHERE id=?')->execute([$now,chat_device_type(),$thread]);
         $db->commit();
     } catch(Throwable $e) {
