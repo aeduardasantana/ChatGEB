@@ -199,6 +199,13 @@ body:has(.top-exit:not([hidden])) .topbar{padding-right:64px}
 .privacy-brief button{min-height:26px;padding:3px 8px;font-size:11px}
 .privacy-brief p{font-size:12px;margin:3px 0}
 @media(max-width:700px){.chathead .actions{width:auto;justify-content:flex-start;gap:6px}.chathead{gap:8px}}
+
+#identifyOptions{margin:8px 12px;border:1px solid #ded8ce;padding:7px 10px;border-radius:8px}
+#identifyOptions summary{font-size:13px;cursor:pointer;font-weight:600}
+.identify-content{padding:5px 0}
+.identify-content .guestpanel{margin:8px 0;padding:10px}
+.identify-content .guestpanel h2{margin:0}
+#identifyGoogleSection p{margin:8px 0 4px}
 </style>
 </head>
 <body>
@@ -214,22 +221,18 @@ body:has(.top-exit:not([hidden])) .topbar{padding-right:64px}
   <div class="panel access-panel"><h2>Como deseja acessar?</h2><div class="cards access-options"><button id="enterGuest" class="choice" type="button">Conversar sem cadastro</button><button id="enterStaff" class="choice alt" type="button" hidden>Abrir minha caixa de atendimento</button><div class="access-separator"><span>ou</span></div><p class="google-intro">Entre com sua conta Google para acessar seu histórico de conversas.</p><div id="googleButton" aria-label="Entrar com Google"></div><p id="googleMsg" class="small" role="status" aria-live="polite">Preparando acesso Google…</p></div><p id="welcomeMessage" class="error" role="alert"></p></div>
 </section>
 <section id="chatView" class="chat" hidden aria-label="Conversa ChatGEB">
- <div class="chathead"><div class="area-identity"><h1 id="chatTitle">Conversa</h1><label for="chatChannel">Área de atendimento</label><select id="chatChannel"><option value="saude">GEB Saúde</option><option value="educacao">GEB Educação</option><option value="empresarial">GEB Empresarial</option><option value="inclusao">GEB Inclusão</option><option value="tecnologia">GEB Tecnologia</option><option value="eduarda">Eduarda Bispo</option></select><p id="chatSubtitle">Atendimento do GEB</p></div><div class="actions"><button id="privacySummary" class="privacy-mini" type="button" aria-expanded="false" aria-controls="privacyNotice">ⓘ Privacidade</button><button id="showAdmin" type="button" class="navbtn" hidden>Caixa da equipe <span id="adminUnread" class="flash-dot" hidden aria-label="Nova mensagem"></span></button><button id="showProfile" type="button" class="navbtn" hidden>Meu cadastro</button><button id="logout" type="button" class="navbtn" hidden>Sair da conta</button></div></div>
+ <div class="chathead"><div class="area-identity"><h1 id="chatTitle">Conversa</h1><label for="chatChannel">Área de atendimento</label><select id="chatChannel"><option value="saude">GEB Saúde</option><option value="educacao">GEB Educação</option><option value="empresarial">GEB Empresarial</option><option value="inclusao">GEB Inclusão</option><option value="tecnologia">GEB Tecnologia</option><option value="eduarda">Eduarda Bispo</option></select><p id="chatSubtitle">Atendimento do GEB</p></div><div class="actions"><button id="privacySummary" class="privacy-mini" type="button" aria-expanded="false" aria-controls="privacyNotice">ⓘ Privacidade</button><button id="showAdmin" type="button" class="navbtn" hidden>Caixa da equipe <span id="adminUnread" class="flash-dot" hidden aria-label="Nova mensagem"></span></button><button id="logout" type="button" class="navbtn" hidden>Sair da conta</button></div></div>
  <section id="privacyNotice" class="privacy-brief" hidden aria-label="Informação sobre privacidade">
   <div class="privacy-line"><strong>Privacidade do seu atendimento</strong><button id="dismissPrivacy" type="button">Entendi</button></div>
   <p id="privacyText">Sua conversa fica disponível à pessoa autorizada a atender este canal. Não compartilhe senhas nem códigos de acesso.</p>
  </section>
 
- <details id="identifyOptions"><summary>Me identificar</summary><div class="actions"><button id="editGuest" type="button" class="navbtn">Informar nome e contato</button></div><p id="identifyGoogleIntro" class="small">Entre com Google para acessar seu histórico em outros dispositivos.</p><div id="identifyGoogle"></div><p id="identifyMsg" class="small" role="status"></p></details>
- <section id="guestInvite" class="guestinvite onboarding-banner attention" hidden aria-label="Convite para informar seus dados">
-  <div><strong id="guestInviteTitle">Complete seus dados, se desejar</strong><p id="guestInviteMessage">Informe nome, e-mail e telefone para facilitar seu atendimento. Não é necessário criar uma conta.</p></div>
-  <div class="actions"><button id="openGuestForm" class="navbtn" type="button">Completar meus dados</button><button id="ignoreGuestForm" class="navbtn secondary" type="button">Agora não</button></div>
- </section>
- <section id="installInvite" class="guestinvite onboarding-banner attention" hidden aria-label="Convite para instalar o aplicativo">
-  <div><strong>Leve o ChatGEB com você</strong><p>Instale o aplicativo para abrir suas conversas diretamente pelo celular ou computador. As notificações dependem de sua permissão.</p><p id="installInstructions" class="small" role="status" aria-live="polite" hidden></p></div>
-  <div class="actions"><button id="installFromInvite" class="navbtn" type="button">Instalar ChatGEB</button><button id="laterInstall" class="navbtn secondary" type="button">Agora não</button><button id="installedAck" class="navbtn secondary" type="button">Já instalei</button></div>
- </section>
- <section id="guestPanel" class="guestpanel" hidden aria-label="Como deseja ser chamado">
+ <details id="identifyOptions">
+  <summary id="identifySummary">Me identificar</summary>
+  <div class="identify-content">
+   <p id="identifyDescription" class="small">Se desejar, informe seus dados para facilitar o atendimento.</p>
+   <div class="actions"><button id="editGuest" type="button" class="navbtn">Nome e contato</button><button id="showProfile" type="button" class="navbtn">Meu cadastro</button></div>
+    <section id="guestPanel" class="guestpanel" hidden aria-label="Como deseja ser chamado">
    <h2 style="font-size:18px">Como podemos chamar você?</h2>
    <p>Preenchimento opcional: esses dados não criam login nem verificam sua identidade. Você pode alterar ou apagar depois.</p>
    <form id="guestForm" class="stack">
@@ -241,6 +244,15 @@ body:has(.top-exit:not([hidden])) .topbar{padding-right:64px}
      <div class="guestactions"><button type="submit" class="navbtn">Salvar informações</button><button id="cancelGuest" type="button" class="navbtn">Continuar sem informar</button><button id="clearGuest" type="button" class="navbtn">Apagar dados informados</button></div>
      <p id="guestMessage" role="status" aria-live="polite" class="small"></p>
    </form>
+ </section>
+
+   <div id="identifyGoogleSection"><p id="identifyGoogleIntro" class="small">Entre com Google para acessar seu histórico em outros dispositivos.</p><div id="identifyGoogle"></div></div>
+   <p id="identifyMsg" class="small" role="status"></p>
+  </div>
+ </details>
+ <section id="installInvite" class="guestinvite onboarding-banner attention" hidden aria-label="Convite para instalar o aplicativo">
+  <div><strong>Leve o ChatGEB com você</strong><p>Instale o aplicativo para abrir suas conversas diretamente pelo celular ou computador. As notificações dependem de sua permissão.</p><p id="installInstructions" class="small" role="status" aria-live="polite" hidden></p></div>
+  <div class="actions"><button id="installFromInvite" class="navbtn" type="button">Instalar ChatGEB</button><button id="laterInstall" class="navbtn secondary" type="button">Agora não</button><button id="installedAck" class="navbtn secondary" type="button">Já instalei</button></div>
  </section>
  <section id="meetBar" class="meetbar" aria-label="Videochamada Google Meet">
   <div><strong>Videochamada pelo Google Meet</strong><p id="meetStatusText" role="status" aria-live="polite">Você pode pedir uma videochamada à equipe.</p></div>
@@ -290,13 +302,16 @@ async function api(action,data={}){
 function signed(){return !!state.account;}
 function setAccount(account,isAdmin){
  state.account=account||null;state.isAdmin=!!isAdmin;
- $('showProfile').hidden=!signed();$('identifyOptions').hidden=signed();$('editGuest').hidden=signed();$('logout').hidden=true;$('showAdmin').hidden=!state.isAdmin||!staffMode;
+ $('showProfile').hidden=!signed();$('identifyOptions').hidden=false;$('editGuest').hidden=signed();
+ $('identifySummary').textContent=signed()?'Minha identificação':'Me identificar';
+ $('identifyGoogleSection').hidden=signed();
+ $('identifyDescription').textContent=signed()?'Sua conta Google está conectada. Consulte ou atualize seu cadastro.':'Se desejar, informe seus dados para facilitar o atendimento.';$('logout').hidden=true;$('showAdmin').hidden=!state.isAdmin||!staffMode;
  $('enterGuest').textContent=signed()?'Acessar minha conversa':'Conversar sem cadastro';
  $('enterStaff').hidden=true;
  $('chatTitle').textContent=signed()?'Minha conversa':'Conversa como visitante';
  $('chatSubtitle').textContent=signed()?'Conectado: '+state.account.email:
   'Você está como '+(state.guest&&state.guest.name?state.guest.name:'Anônimo');
- $('guestInvite').hidden=true;$('guestPanel').hidden=true;
+ $('guestPanel').hidden=true;
 }
 function renderMessages(target,messages,mineSender){
  const el=$(target);const signature=JSON.stringify(messages);
@@ -629,16 +644,7 @@ function profileReady(){
 function updateOnboarding(){
  const show=state.view==='chatView' && !!state.channel;
  const missing=show && !profileReady();
- const profileInvite=$('guestInvite'),installInvite=$('installInvite');
- profileInvite.hidden=!missing;
- if(missing){
-  $('guestInviteTitle').textContent=signed()?'Complete seu cadastro':'Complete seus dados, se desejar';
-  $('guestInviteMessage').textContent=signed()?
-    'Atualize seus dados para facilitar o atendimento. Seu login pelo Google já está ativo.':
-    'Informe nome, e-mail e telefone para facilitar futuras respostas. É opcional e não cria uma conta.';
-  $('openGuestForm').textContent=signed()?'Completar meu cadastro':'Completar meus dados';
-  profileInvite.classList.toggle('compact',state.guestPromptDismissed);
- }
+ const installInvite=$('installInvite');
  const installing=show && !missing && !installedOnDevice();
  installInvite.hidden=!installing;
  installInvite.classList.toggle('compact',state.installPromptDismissed);
@@ -695,14 +701,11 @@ async function loadGuestProfile(){
 }
 function openGuestPanel(){
  if(signed()){$('showProfile').click();return;}
- $('guestInvite').hidden=true;
- $('identifyOptions').open=false;
+ $('identifyOptions').open=true;
  $('guestPanel').hidden=false;
  $('guestName').focus();
 }
 $('editGuest').addEventListener('click',openGuestPanel);
-$('openGuestForm').addEventListener('click',openGuestPanel);
-$('ignoreGuestForm').addEventListener('click',()=>{state.guestPromptDismissed=true;updateOnboarding();});
 $('cancelGuest').addEventListener('click',()=>{$('guestPanel').hidden=true;updateOnboarding();});
 $('clearGuest').addEventListener('click',async()=>{
  try{const r=await api('guest_profile_save',{channel:state.channel,name:'',email:'',phone:''});state.guest=r.profile;state.guestPromptDismissed=false;$('guestName').value='';$('guestEmail').value='';$('guestPhone').value='';$('chatSubtitle').textContent='Você está como Anônimo · '+CHANNELS[state.channel];state.lastMessages='';await loadChat();updateOnboarding();notice('guestMessage','Dados de identificação apagados. Sua conversa continua disponível.');}catch(e){notice('guestMessage',e.message,true);}
