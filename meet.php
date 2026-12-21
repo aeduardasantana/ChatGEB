@@ -103,7 +103,7 @@ function geb_meet_admin_reply(PDO $db,array $input,string $privateDir): never {
   $owner=$q->fetch(PDO::FETCH_ASSOC);
   if(!$owner)fail('Conversa não encontrada.',404);
   $request=geb_meet_row($db,$thread);
-  if(!$request || $request['status']!=='requested')fail('Esta solicitação não está aguardando aprovação.',409);
+  if($decision!=='invite' && (!$request || $request['status']!=='requested'))fail('Esta solicitação não está aguardando aprovação.',409);
   $url='';
   if($decision==='accept'){
     $url=geb_meet_valid_link($input['meetUrl']??'');
