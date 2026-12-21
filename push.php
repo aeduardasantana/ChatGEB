@@ -67,8 +67,6 @@ function geb_push_register(PDO $db, array $input): never {
         $type='account';$owner=(string)$_SESSION['user_id'];
     } else if ($role==='chat') {
         [$type,$owner] = chat_owner($db);
-        $thread = chat_thread($db,true);
-        if (!$thread) fail('Não foi possível identificar a conversa.',503);
     } else fail('Tipo de notificação inválido.');
     $db->prepare('INSERT INTO push_subscriptions (endpoint,role,owner_type,owner_key,created_at,updated_at)
       VALUES(?,?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET role=excluded.role,
