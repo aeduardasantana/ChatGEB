@@ -105,7 +105,7 @@ function geb_meet_admin_reply(PDO $db,array $input,string $privateDir): never {
   $request=geb_meet_row($db,$thread);
   if($decision!=='invite' && (!$request || $request['status']!=='requested'))fail('Esta solicitação não está aguardando aprovação.',409);
   $url='';
-  if($decision==='accept'){
+  if($decision==='accept' || $decision==='invite'){
     $url=geb_meet_valid_link($input['meetUrl']??'');
     if($url==='')fail('Cole um link válido do Google Meet, como https://meet.google.com/abc-defg-hij.');
   }
