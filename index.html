@@ -518,6 +518,14 @@ function toastNewMessage(text,channel=state.channel,staff=false,thread=''){
  }
 }
 function clearNoticeFor(channel,thread=''){
+ if('serviceWorker' in navigator){
+  navigator.serviceWorker.getRegistration('./').then(async reg=>{
+   if(!reg?.getNotifications)return;
+   for(const notification of await reg.getNotifications({tag:'chatgeb-new-message'})){
+    try{const url=new URL(notification.data?.url||location.origin);if(url.searchParams.get('canal')===channel)notification.close();}catch(_){}
+   }
+  }).catch(()=>{});
+ }
  if(!notificationTarget)return;
  if(notificationTarget.staff ? (!thread||notificationTarget.thread!==thread) : notificationTarget.channel!==channel)return;
  notificationTarget=null;$('notificationBanner').hidden=true;
