@@ -295,6 +295,9 @@ try {
     if (empty($_SESSION['google_nonce'])) $_SESSION['google_nonce']=bin2hex(random_bytes(24));
     $method=$_SERVER['REQUEST_METHOD'] ?? 'GET';
     if($method==='GET'){
+        if(($_GET['action']??'')==='notification_info'){
+            response(['ok'=>true,'channel'=>chat_notification_channel($pdo,($_GET['role']??'')==='admin')]);
+        }
         if(($_GET['action']??'')!=='status')fail('Recurso não encontrado.',404);
         response(['ok'=>true,'googleClientId'=>chat_google_id(),'googleNonce'=>$_SESSION['google_nonce'], 'vapidPublicKey'=>$vapidPublicKey, 'csrf'=>csrf_token(),'account'=>session_user($pdo),'isAdmin'=>chat_is_admin(session_user($pdo))]);
     }
