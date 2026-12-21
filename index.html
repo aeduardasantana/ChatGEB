@@ -228,25 +228,25 @@ body:has(.top-exit:not([hidden])) .topbar{padding-right:64px}
  </section>
 
  <details id="identifyOptions">
-  <summary id="identifySummary">Me identificar</summary>
+  <summary id="identifySummary">Identificação opcional</summary>
   <div class="identify-content">
-   <p id="identifyDescription" class="small">Se desejar, informe seus dados para facilitar o atendimento.</p>
-   <div class="actions"><button id="editGuest" type="button" class="navbtn">Nome e contato</button><button id="showProfile" type="button" class="navbtn">Meu cadastro</button></div>
+   <p id="identifyDescription" class="small">Escolha como deseja se identificar.</p>
+   <div class="actions"><button id="editGuest" type="button" class="navbtn" aria-controls="guestPanel" aria-expanded="false">Informar meus dados</button><button id="showProfile" type="button" class="navbtn">Consultar meu cadastro</button></div>
     <section id="guestPanel" class="guestpanel" hidden aria-label="Como deseja ser chamado">
-   <h2 style="font-size:18px">Como podemos chamar você?</h2>
-   <p>Preenchimento opcional: esses dados não criam login nem verificam sua identidade. Você pode alterar ou apagar depois.</p>
+   <h2 style="font-size:16px">Dados para atendimento</h2>
+   <p>Informe apenas os dados que desejar compartilhar com a equipe.</p>
    <form id="guestForm" class="stack">
      <div class="guestfields">
        <label class="field" for="guestName">Nome ou como prefere ser chamado<input id="guestName" type="text" maxlength="90" autocomplete="nickname" placeholder="Seu nome (opcional)"></label>
        <label class="field" for="guestEmail">E-mail<input id="guestEmail" type="email" maxlength="254" autocomplete="email" placeholder="E-mail (opcional)"></label>
        <label class="field" for="guestPhone">Telefone com DDD<input id="guestPhone" type="tel" maxlength="25" autocomplete="tel" placeholder="Telefone (opcional)"></label>
      </div>
-     <div class="guestactions"><button type="submit" class="navbtn">Salvar informações</button><button id="cancelGuest" type="button" class="navbtn">Continuar sem informar</button><button id="clearGuest" type="button" class="navbtn">Apagar dados informados</button></div>
+     <div class="guestactions"><button type="submit" class="navbtn">Salvar meus dados</button><button id="cancelGuest" type="button" class="navbtn">Fechar formulário</button><button id="clearGuest" type="button" class="navbtn">Apagar dados informados</button></div>
      <p id="guestMessage" role="status" aria-live="polite" class="small"></p>
    </form>
  </section>
 
-   <div id="identifyGoogleSection"><p id="identifyGoogleIntro" class="small">Entre com Google para acessar seu histórico em outros dispositivos.</p><div id="identifyGoogle"></div></div>
+   <div id="identifyGoogleSection"><p id="identifyGoogleIntro" class="small">Para acessar seu histórico em outros dispositivos, entre com Google.</p><div id="identifyGoogle"></div></div>
    <p id="identifyMsg" class="small" role="status"></p>
   </div>
  </details>
@@ -303,9 +303,9 @@ function signed(){return !!state.account;}
 function setAccount(account,isAdmin){
  state.account=account||null;state.isAdmin=!!isAdmin;
  $('showProfile').hidden=!signed();$('identifyOptions').hidden=false;$('editGuest').hidden=signed();
- $('identifySummary').textContent=signed()?'Minha identificação':'Me identificar';
+ $('identifySummary').textContent=signed()?'Minha identificação':'Identificação opcional';
  $('identifyGoogleSection').hidden=signed();
- $('identifyDescription').textContent=signed()?'Sua conta Google está conectada. Consulte ou atualize seu cadastro.':'Se desejar, informe seus dados para facilitar o atendimento.';$('logout').hidden=true;$('showAdmin').hidden=!state.isAdmin||!staffMode;
+ $('identifyDescription').textContent=signed()?'Sua conta Google está conectada.':'Escolha como deseja se identificar.';$('logout').hidden=true;$('showAdmin').hidden=!state.isAdmin||!staffMode;
  $('enterGuest').textContent=signed()?'Acessar minha conversa':'Conversar sem cadastro';
  $('enterStaff').hidden=true;
  $('chatTitle').textContent=signed()?'Minha conversa':'Conversa como visitante';
@@ -695,7 +695,7 @@ async function loadGuestProfile(){
  const r=await api('guest_profile',{channel:state.channel});state.guest=r.profile||{};state.guestCode=r.visitorCode||'';
  $('guestName').value=state.guest.name||'';$('guestEmail').value=state.guest.email||'';$('guestPhone').value=state.guest.phone||'';
  $('chatSubtitle').textContent='Você está como '+(state.guest.name||'Anônimo')+' · '+CHANNELS[state.channel];
- $('guestPanel').hidden=true;
+ $('guestPanel').hidden=true;$('editGuest').setAttribute('aria-expanded','false');
  state.lastMessages='';await loadChat();
  updateOnboarding();
 }
@@ -703,10 +703,11 @@ function openGuestPanel(){
  if(signed()){$('showProfile').click();return;}
  $('identifyOptions').open=true;
  $('guestPanel').hidden=false;
+ $('editGuest').setAttribute('aria-expanded','true');
  $('guestName').focus();
 }
 $('editGuest').addEventListener('click',openGuestPanel);
-$('cancelGuest').addEventListener('click',()=>{$('guestPanel').hidden=true;updateOnboarding();});
+$('cancelGuest').addEventListener('click',()=>{$('guestPanel').hidden=true;$('editGuest').setAttribute('aria-expanded','false');$('editGuest').focus();updateOnboarding();});
 $('clearGuest').addEventListener('click',async()=>{
  try{const r=await api('guest_profile_save',{channel:state.channel,name:'',email:'',phone:''});state.guest=r.profile;state.guestPromptDismissed=false;$('guestName').value='';$('guestEmail').value='';$('guestPhone').value='';$('chatSubtitle').textContent='Você está como Anônimo · '+CHANNELS[state.channel];state.lastMessages='';await loadChat();updateOnboarding();notice('guestMessage','Dados de identificação apagados. Sua conversa continua disponível.');}catch(e){notice('guestMessage',e.message,true);}
 });
@@ -717,7 +718,7 @@ $('guestForm').addEventListener('submit',async event=>{
   const r=await api('guest_profile_save',{channel:state.channel,name:$('guestName').value.trim(),email:$('guestEmail').value.trim(),phone:$('guestPhone').value.trim()});
   state.guest=r.profile;state.guestPromptDismissed=true;
   $('chatSubtitle').textContent='Você está como '+(state.guest.name||'Anônimo')+' · '+CHANNELS[state.channel];
-  $('guestPanel').hidden=true;state.lastMessages='';await loadChat();updateOnboarding();notice('sendMessage','Informações salvas apenas para esta conversa. Você pode alterar ou apagar quando quiser.');
+  $('guestPanel').hidden=true;$('editGuest').setAttribute('aria-expanded','false');state.lastMessages='';await loadChat();updateOnboarding();notice('sendMessage','Informações salvas apenas para esta conversa. Você pode alterar ou apagar quando quiser.');
  }catch(e){notice('guestMessage',e.message,true);}finally{if(button)button.disabled=false;}
 });
 
