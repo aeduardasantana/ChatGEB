@@ -92,7 +92,7 @@ function geb_meet_valid_link($raw): string {
   if (!preg_match('~^/([a-z]{3}-[a-z]{4}-[a-z]{3})/?$~D',$path,$m))return '';
   return 'https://meet.google.com/'.$m[1];
 }
-function geb_meet_admin_reply(PDO $db,array $input,string $privateDir): never {
+function geb_meet_admin_reply(PDO $db,array $input,string $privateDir,string $key): never {
   chat_require_admin($db);
   $thread=(string)($input['thread']??'');
   $decision=(string)($input['decision']??'');
@@ -104,10 +104,12 @@ function geb_meet_admin_reply(PDO $db,array $input,string $privateDir): never {
   if(!$owner)fail('Conversa não encontrada.',404);
   $request=geb_meet_row($db,$thread);
   if($decision!=='invite' && (!$request || $request['status']!=='requested'))fail('Esta solicitação não está aguardando aprovação.',409);
+  if ($decision==='invite' && $request && $request['status']==='accepted')
+    response(['ok'=>true,'meet'=>geb_meet_public($request)]);
   $url='';
-  if($decision==='accept' || $decision==='invite'){
-    $url=geb_meet_valid_link($input['meetUrl']??'');
-    if($url==='')fail('Cole um link válido do Google Meet, como https://meet.google.com/abc-defg-hij.');
+  if ($decision==='accept' || $decision==='invite') {
+    $url=($request && $request['status']==='accepted')?geb_meet_valid_link($request['meet_url']??''):'';
+    if ($url==='') $url=mo_create($db,$key);
   }
   $status=$decision==='decline'?'declined':'accepted';
   $now=time();
@@ -123,6 +125,10 @@ function geb_meet_admin_reply(PDO $db,array $input,string $privateDir): never {
     if($q->rowCount()!==1)fail('A solicitação já foi respondida.',409);
   }
   $db->prepare('UPDATE chat_threads SET updated_at=? WHERE id=?')->execute([$now,$thread]);
+  if ($url!=='') {
+    $db->prepare('INSERT INTO chat_messages(id,thread_id,sender,body,created_at) VALUES(?,?,"operator",?,?)')
+       ->execute([bin2hex(random_bytes(16)),$thread,'Convite para videochamada: '.$url,$now]);
+  }
   geb_push_notify($db,$privateDir,'chat',(string)$owner['owner_type'],(string)$owner['owner_key']);
   response(['ok'=>true,'meet'=>geb_meet_public(geb_meet_row($db,$thread))]);
 }
