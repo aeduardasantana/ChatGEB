@@ -1,0 +1,13 @@
+{
+  "id": "./",
+  "name": "ChatGEB — Atendimento GEB",
+  "short_name": "ChatGEB",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "lang": "pt-BR",
+  "background_color": "#F6F1E7",
+  "theme_color": "#20252B",
+  "description": "Converse com o Grupo Eduarda Bispo, com ou sem login.",
+  "icons": [{"src":"./icon-geb.svg", "sizes":"any", "type":"image/svg+xml", "purpose":"any maskable"}]
+}

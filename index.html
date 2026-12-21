@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#20252b">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./icon-geb.svg">
+<meta name="description" content="ChatGEB: atendimento geral acessível, com conversa como visitante ou entrada por conta Google.">
+<title>ChatGEB | Atendimento GEB</title>
+<style>
+:root{color-scheme:light;font-family:Arial,Helvetica,sans-serif;color:#20252b;background:#f6f1e7;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0;min-height:100vh}button,input,textarea{font:inherit}button{cursor:pointer}
+[hidden]{display:none!important}.skip{position:absolute;left:-100vw;top:12px;background:white;padding:12px;z-index:10}.skip:focus{left:12px}
+.topbar{background:#f6f1e7;border-bottom:1px solid #e5dfd6;padding:16px clamp(16px,4vw,60px);display:flex;gap:12px;align-items:center;justify-content:space-between}
+.brand{font-weight:800;text-decoration:none;color:#20252b;display:flex;align-items:center;gap:9px;font-size:19px}
+.brand-icon{display:block;flex:0 0 auto;width:40px;height:40px;border-radius:10px;object-fit:contain}
+.notification-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+#notificationToggle{border-color:#c89739;background:#fffdf8}
+.notify-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;position:sticky;top:6px;z-index:12;box-shadow:0 10px 30px #20252b19;font-size:14px;
+  max-width:1100px;margin:12px auto 0;padding:12px 17px;border:2px solid #C89739;border-radius:12px;
+  background:#fff7df;color:#20252b;font-weight:700}
+.notify-banner button{background:#20252b;color:white;border:0;border-radius:8px;padding:8px 12px;min-height:38px}
+@keyframes gebAlertPulse{0%,100%{background:#fff7df;outline-color:#c89739}50%{background:#ffdd73;outline-color:#20252b}}
+@keyframes gebUnreadBlink{0%,100%{opacity:1}50%{opacity:.15}}
+.notify-banner.alert-flash{animation:gebAlertPulse 1.2s ease-in-out 6;outline:3px solid #c89739;outline-offset:2px}
+.flash-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#b52a2a;margin-left:5px;animation:gebUnreadBlink 1.2s ease-in-out infinite}
+#showAdmin.has-unread{border:2px solid #c89739;background:#fff5d6}
+@media(prefers-reduced-motion:reduce){.notify-banner.alert-flash,.flash-dot{animation:none}}
+.channel-field{display:grid;gap:8px;font-size:14px;font-weight:750;max-width:460px;margin:16px 0}
+.channel-field select,.admin-filter select{background:#fff;color:#20252b;border:1px solid #bcb3a8;border-radius:9px;min-height:46px;padding:10px;font:inherit;width:100%}
+.channel-field select:focus-visible,.admin-filter select:focus-visible{outline:3px solid #c89739;outline-offset:2px}
+.channel-choice{border-radius:12px;border:1px solid #e2d8cb;padding:14px;background:#fffaf0}
+.area-identity{display:grid;gap:6px}
+.area-identity label{font-weight:750;font-size:13px}
+.area-identity select{min-height:43px;border-radius:8px;border:1px solid #c2b9ab;padding:8px;background:#fff;max-width:320px}
+.admin-filter{display:flex;align-items:center;gap:12px;max-width:600px;margin:14px 0 16px;flex-wrap:wrap}
+.admin-filter label{font-weight:750;font-size:14px;min-width:135px}
+.admin-filter select{flex:1;min-width:200px;width:auto}
+.article-links{margin:0;padding-left:19px;display:flex;flex-wrap:wrap;gap:6px 22px}
+.article-links li{min-width:210px;max-width:400px;line-height:1.5}
+.article-links a{color:#20252b;font-size:13px;text-decoration:underline;text-underline-offset:2px}
+.articles-footer{width:100%;padding:12px clamp(16px,4vw,60px);border-top:1px solid #e2dace;background:#fcfaf6}
+.articles-footer{border-top:1px solid #e1d8c9}
+.article-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:8px;list-style:none;margin:8px 0;padding:0}
+.article-links li{min-width:0;max-width:none;padding:9px 12px;border:1px solid #e1d7c8;border-radius:9px;background:white}
+.article-links a{font-weight:600;text-decoration:none}
+.article-links a:hover{text-decoration:underline}
+.articles-footer h2{font-size:15px;margin:0 0 7px}
+.articles-footer p{font-size:12px;margin:0 0 7px}
+.articles-footer .more{display:inline-block;font-size:13px;font-weight:750;margin-top:7px;color:#20252b}
+
+@media(max-width:620px){.topbar{flex-wrap:wrap}.notification-actions{width:100%;justify-content:flex-start}}
+.brand-mark{background:#20252b;color:#fff;border-radius:10px;width:39px;height:39px;display:grid;place-items:center;font-size:13px}
+.top-note{font-size:13px;color:#675f56}.shell{display:flex;min-height:100vh;flex-direction:column}
+main{flex:1;min-width:0;width:min(1100px,100%);margin:auto;padding:clamp(18px,4vw,42px)}
+h1{font-size:clamp(28px,5vw,48px);line-height:1.13;letter-spacing:-.035em;margin:5px 0 15px}h2{font-size:24px;margin:0 0 13px}
+p{line-height:1.6;color:#585852}small,.small{font-size:13px;color:#6c665e;line-height:1.5}
+.welcome{display:grid;gap:30px;align-items:center;min-height:65vh}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#956c23}
+.panel{background:white;border:1px solid #dfd6c9;border-radius:18px;padding:clamp(20px,3.5vw,32px);box-shadow:0 14px 40px #20252b0b}
+.cards{display:grid;gap:14px}.choice{width:100%;min-height:58px;border:2px solid #20252b;border-radius:12px;color:#fff;background:#20252b;font-weight:800;padding:14px 18px;text-align:center}
+.choice.alt{border-color:#bfb5a7;background:#fff;color:#20252b}.choice:disabled{opacity:.6;cursor:wait}
+button:focus-visible,textarea:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #aa7827;outline-offset:3px}
+.hint{margin:0;font-size:13px}.info{background:#fcf7ec;border:1px solid #e9d5ac;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.6;color:#5b4a2d}
+.error{color:#a52b2b;font-weight:600;font-size:14px;line-height:1.5}.success{color:#225d47;font-size:14px;line-height:1.5}
+#googleButton{display:flex;justify-content:center;min-height:44px;align-items:center}#googleMsg{margin:4px 0 0;text-align:center}
+.chat{display:flex;flex-direction:column;gap:0;min-height:calc(100vh - 205px);background:#fff;border:1px solid #e2d8cb;border-radius:16px;overflow:hidden;box-shadow:0 12px 38px #20252b09}
+#adminView .chat{grid-template-rows:auto auto minmax(260px,1fr) auto}
+.meetbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:13px 18px;background:#f1f5ff;border-bottom:1px solid #d4ddea}
+.meetbar strong{color:#1d3154}
+.meetbar p{margin:4px 0 0;font-size:13px}
+.meetbar button,.meetbar a{border:1px solid #3d5688;border-radius:9px;background:#fff;color:#20252b;padding:9px 12px;min-height:42px;font-size:13px;font-weight:750;text-decoration:none}
+.meetbar .meet-join{background:#1f3d66;color:#fff}
+.meetbar button:disabled{opacity:.65}
+.meetadmin{padding:12px 16px;background:#edf4ff;border-bottom:1px solid #cfddf4}
+.meetadmin label{font-size:13px;font-weight:750;display:block;margin:8px 0 4px}
+.meetadmin input{border:1px solid #abbdd4;border-radius:8px;min-height:44px;padding:10px;width:100%;max-width:520px}
+.meetadmin .actions{margin-top:8px}
+.meetadmin button{min-height:42px;background:#20252b;color:#fff;border:0;border-radius:8px;padding:8px 13px}
+.meetadmin button.secondary{background:#fff;color:#20252b;border:1px solid #aaa}
+.sound-preview{background:transparent;border:1px solid #c3ab79;border-radius:9px;padding:7px 11px;min-height:42px;font-size:13px}
+.chathead{padding:16px 20px;border-bottom:1px solid #e9e3da;display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+.guestinvite,.guestpanel{padding:13px 18px;border-bottom:1px solid #e9e3da;background:#fffaf0}
+.guestinvite strong{font-size:15px;color:#20252b}.guestinvite p{font-size:13px;max-width:630px}
+.onboarding-banner{border-left:4px solid #c89739;background:#fffcf3}
+@keyframes gebAttention{0%,55%,100%{box-shadow:inset 0 0 0 0 #c8973900;background:#fffaf0}
+  70%,86%{box-shadow:inset 0 0 0 2px #c89739;background:#fff0bf}}
+.onboarding-banner.attention{animation:gebAttention 4.6s ease-in-out infinite}
+.onboarding-banner.compact{padding:9px 15px}.onboarding-banner.compact p{display:none}.onboarding-banner.compact .navbtn.secondary{display:none}
+.onboarding-banner .navbtn{background:#20252b;color:#fff;border-color:#20252b}
+.onboarding-banner .navbtn.secondary{background:#fff;color:#20252b;border-color:#bfb5a7}
+.privacy-brief{background:#f8f4eb;border-bottom:1px solid #e4dacb;padding:11px 18px}
+.privacy-brief .privacy-line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.privacy-brief p{margin:4px 0 0;font-size:13px;color:#3b444e}
+.privacy-brief strong{font-size:14px}
+.privacy-brief button,.privacy-mini{font-size:12px;font-weight:700;background:#fff;color:#20252b;border:1px solid #bdb1a1;border-radius:8px;min-height:38px;padding:7px 12px}
+.privacy-mini{justify-self:start;margin:8px 16px;display:inline-flex;align-items:center;gap:5px}
+.chathead .actions{justify-content:flex-end}
+@media(max-width:700px){.chathead{align-items:flex-start}.chathead .actions{justify-content:flex-start;width:100%}
+  .chathead .actions .navbtn{min-height:38px}.notification-actions{gap:5px}.sound-preview{min-height:38px}}
+@media(prefers-reduced-motion:reduce){.onboarding-banner.attention{animation:none;border-left-width:7px}}
+
+.guestinvite{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.guestinvite p{margin:0;font-size:13px}
+.guestpanel p{font-size:13px;margin:0 0 10px}
+.guestfields{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.guestfields input{width:100%;min-height:43px;border:1px solid #bcb3a8;border-radius:8px;padding:9px 11px;font-weight:400}
+.guestactions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.guestactions button{min-height:42px}
+@media(max-width:700px){.guestfields{grid-template-columns:1fr}}
+.chathead h1{font-size:22px;margin:0}.chathead p{margin:2px 0 0;font-size:13px}
+.navbtn{border:1px solid #bbb1a2;background:#fff;color:#20252b;border-radius:9px;min-height:42px;padding:8px 12px;font-weight:700}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.messages{flex:1;overflow-y:auto;min-height:270px;max-height:70vh;padding:20px;display:flex;flex-direction:column;gap:12px;background:#fcfaf6}
+.bubble{max-width:min(82%,660px);border-radius:15px;padding:12px 15px;font-size:15px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;background:#ebedea;align-self:flex-start}
+.bubble.mine{align-self:flex-end;background:#20252b;color:#fff}.bubble.system{align-self:center;background:#f5eddc;border:1px solid #dfd0ae;color:#564724;font-size:13px;text-align:center}
+.bubble .by{display:block;font-size:11px;opacity:.78;margin-bottom:3px;font-weight:700}.empty{margin:auto;color:#706a60;text-align:center;line-height:1.7;font-size:15px;max-width:470px}
+.composer{padding:14px 18px;border-top:1px solid #ece6de;display:grid;gap:9px}
+.composer label{font-weight:750;font-size:14px}.sendline{display:flex;gap:9px;align-items:end}.sendline textarea{resize:vertical;min-height:54px;max-height:180px;width:100%;padding:12px;border:1px solid #bcb3a8;border-radius:10px}
+.sendline button{background:#20252b;color:white;border:0;padding:12px 20px;border-radius:10px;min-height:54px;font-weight:800}
+.footer{padding:14px clamp(16px,4vw,60px);border-top:1px solid #e2dace;color:#6d685d;font-size:12px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.split{display:grid;grid-template-columns:280px 1fr;gap:16px}.listbox{border:1px solid #e2d9ca;border-radius:12px;padding:12px;background:#fff;max-height:70vh;overflow:auto}
+.threadbtn{width:100%;text-align:left;padding:13px 9px;border:0;background:transparent;border-bottom:1px solid #eee6d9;line-height:1.45}
+.threadbtn:hover,.threadbtn.active{background:#f6f1e7}.threadbtn strong{display:block}.threadbtn span{font-size:12px;color:#655e56}
+.profilebox{width:min(580px,100%);margin:0 auto}.field{display:grid;gap:5px;font-size:14px;font-weight:700}
+.field input{width:100%;padding:12px;border:1px solid #bcb3a8;border-radius:9px;min-height:48px;background:#fff}
+.formgrid{display:grid;grid-template-columns:1fr 1fr 2fr;gap:9px}.stack{display:grid;gap:13px}
+.checkbox{display:flex;align-items:flex-start;gap:9px;font-size:13px;line-height:1.6}.checkbox input{margin-top:4px}
+@media(min-width:760px){.welcome{grid-template-columns:1.06fr .94fr}.welcome .panel{max-width:440px;justify-self:end;width:100%}}
+@media(max-width:760px){.topbar{padding:12px 16px}.top-note{display:none}main{padding:16px}.welcome{min-height:auto}.chat{min-height:calc(100vh - 160px)}.messages{max-height:62vh}.split{grid-template-columns:1fr}.listbox{max-height:240px}.footer{padding:14px 16px}}
+@media(max-width:450px){.formgrid{grid-template-columns:1fr 1fr}.formgrid .field:last-child{grid-column:1/-1}.sendline button{padding:10px 13px}}
+
+/* Entrada com foco na escolha da área e no acesso, inclusive em telas pequenas. */
+.welcome-intro{font-size:16px;line-height:1.5;margin:9px 0 0;color:#404347}
+#chooseArea{max-width:none;margin:16px 0 0;padding:16px 18px;border:2px solid #c89739;background:#fff9e9;box-shadow:0 7px 24px #c8973915}
+#chooseArea label{font-size:14px;color:#242830}
+#chooseArea select{border:2px solid #c89739;font-size:16px;font-weight:750;min-height:52px;border-radius:9px}
+#chooseArea select:focus-visible{outline-color:#20252b}
+#chooseArea .small{font-size:12px}
+.access-panel{width:100%}
+.access-panel h2{font-size:21px;margin-bottom:14px}
+.access-options{gap:11px}
+.access-options .choice{min-height:52px}
+.access-separator{display:flex;align-items:center;gap:14px;font-size:12px;color:#76736c;text-align:center}
+.access-separator::before,.access-separator::after{content:'';height:1px;background:#e1d8cc;flex:1}
+.google-intro{font-size:14px;color:#41464b;line-height:1.48;margin:0;text-align:center}
+@media(max-width:760px){
+ main{padding:12px 14px}
+ .welcome{display:flex;flex-direction:column;min-height:0;align-items:stretch;gap:12px}
+ .welcome>div:first-child{width:100%}
+ .welcome .eyebrow{font-size:10px;letter-spacing:.075em}
+ .welcome h1{font-size:clamp(25px,7vw,32px);line-height:1.1;margin:4px 0 7px;letter-spacing:-.03em}
+ .welcome-intro{font-size:14px;line-height:1.4;margin:0}
+ #chooseArea{margin:10px 0 0;padding:10px 12px;border-radius:11px;box-shadow:none}
+ #chooseArea label{font-size:13px}
+ #chooseArea select{min-height:48px;padding:8px 10px;font-size:15px}
+ #chooseArea .small{font-size:11px;line-height:1.25}
+ .access-panel{padding:13px 14px;border-radius:13px;box-shadow:none}
+ .access-panel h2{font-size:18px;margin:0 0 10px}
+ .access-options{gap:7px}
+ .access-options .choice{min-height:46px;border-radius:9px;padding:10px 14px;font-size:14px}
+ .google-intro{font-size:13px;line-height:1.35}
+ #googleButton{min-height:42px}
+ #googleMsg{font-size:11px;line-height:1.25}
+ .access-panel #welcomeMessage:empty{display:none}
+}
+@media(max-width:460px){
+ .topbar{padding:9px 12px;gap:7px}
+ .topbar .brand{font-size:16px}
+ .topbar .brand-icon{width:34px;height:34px}
+ .notification-actions{gap:6px}
+ .notification-actions button{min-height:36px;font-size:12px;padding:5px 8px}
+ .welcome{gap:10px}
+ #chooseArea{border-width:2px}
+ .articles-footer{padding:12px 14px}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Ir para o conteúdo</a>
+<div class="shell">
+<header class="topbar"><a class="brand" href="./" aria-label="Ir para a página inicial do ChatGEB"><img class="brand-icon" src="./icon-geb.svg" width="40" height="40" alt="" decoding="async"> ChatGEB</a><div class="notification-actions"><span class="top-note">Atendimento digital do Grupo Eduarda Bispo</span><button id="notificationToggle" type="button" class="navbtn" aria-describedby="notificationHelp">Ativar avisos e som</button><button id="previewAlert" type="button" class="sound-preview" title="Ouvir assinatura sonora original do ChatGEB">Ouvir toque</button><button id="installChat" type="button" class="navbtn" hidden>Instalar ChatGEB</button></div></header>
+<div id="notificationBanner" class="notify-banner" role="status" aria-live="polite" hidden><span id="notificationBannerText">Você recebeu uma nova mensagem.</span><button id="dismissNotification" type="button">Entendi</button></div>
+<p id="notificationHelp" class="small" role="status" aria-live="polite" style="max-width:1100px;margin:0 auto;padding:0 18px"></p>
+<main id="main">
+<section id="welcomeView" class="welcome">
+  <div><span class="eyebrow">Atendimento do Grupo Eduarda Bispo</span><h1>Como podemos ajudar?</h1><p class="welcome-intro">Selecione a área desejada para iniciar seu atendimento.</p>
+<div class="channel-field channel-choice" id="chooseArea"><label for="welcomeChannel">Área de atendimento</label><select id="welcomeChannel" required aria-describedby="welcomeChannelHelp"><option value="">Selecione uma área do GEB</option><option value="saude">GEB Saúde</option><option value="educacao">GEB Educação</option><option value="empresarial">GEB Empresarial</option><option value="inclusao">GEB Inclusão</option><option value="tecnologia">GEB Tecnologia</option><option value="eduarda">Eduarda Bispo</option></select><span id="welcomeChannelHelp" class="small">Você pode mudar a área depois.</span></div></div>
+  <div class="panel access-panel"><h2>Como deseja acessar?</h2><div class="cards access-options"><button id="enterGuest" class="choice" type="button">Conversar sem cadastro</button><button id="enterStaff" class="choice alt" type="button" hidden>Abrir minha caixa de atendimento</button><div class="access-separator"><span>ou</span></div><p class="google-intro">Entre com sua conta Google para acessar seu histórico de conversas.</p><div id="googleButton" aria-label="Entrar com Google"></div><p id="googleMsg" class="small" role="status" aria-live="polite">Preparando acesso Google…</p></div><p id="welcomeMessage" class="error" role="alert"></p></div>
+</section>
+<section id="chatView" class="chat" hidden aria-label="Conversa ChatGEB">
+ <div class="chathead"><div class="area-identity"><h1 id="chatTitle">Conversa</h1><label for="chatChannel">Área de atendimento</label><select id="chatChannel"><option value="saude">GEB Saúde</option><option value="educacao">GEB Educação</option><option value="empresarial">GEB Empresarial</option><option value="inclusao">GEB Inclusão</option><option value="tecnologia">GEB Tecnologia</option><option value="eduarda">Eduarda Bispo</option></select><p id="chatSubtitle">Atendimento do GEB</p></div><div class="actions"><button id="showAdmin" type="button" class="navbtn" hidden>Caixa da equipe <span id="adminUnread" class="flash-dot" hidden aria-label="Nova mensagem"></span></button><button id="editGuest" type="button" class="navbtn" hidden>Meu nome e contato</button><button id="showProfile" type="button" class="navbtn" hidden>Meu cadastro</button><button id="leaveChat" type="button" class="navbtn">Sair</button><button id="logout" type="button" class="navbtn" hidden>Sair da conta</button></div></div>
+
+ <section id="privacyNotice" class="privacy-brief" hidden aria-label="Informação sobre privacidade">
+  <div class="privacy-line"><strong>Privacidade do seu atendimento</strong><button id="dismissPrivacy" type="button">Entendi</button></div>
+  <p id="privacyText">Sua conversa fica disponível à pessoa autorizada a atender este canal. Não compartilhe senhas nem códigos de acesso.</p>
+ </section>
+ <button id="privacySummary" class="privacy-mini" type="button" hidden aria-expanded="false">ⓘ Privacidade e segurança · Ver orientação</button>
+ <section id="guestInvite" class="guestinvite onboarding-banner attention" hidden aria-label="Convite para informar seus dados">
+  <div><strong id="guestInviteTitle">Complete seus dados, se desejar</strong><p id="guestInviteMessage">Informe nome, e-mail e telefone para facilitar seu atendimento. Não é necessário criar uma conta.</p></div>
+  <div class="actions"><button id="openGuestForm" class="navbtn" type="button">Completar meus dados</button><button id="ignoreGuestForm" class="navbtn secondary" type="button">Agora não</button></div>
+ </section>
+ <section id="installInvite" class="guestinvite onboarding-banner attention" hidden aria-label="Convite para instalar o aplicativo">
+  <div><strong>Leve o ChatGEB com você</strong><p>Instale o aplicativo para abrir suas conversas diretamente pelo celular ou computador. As notificações dependem de sua permissão.</p><p id="installInstructions" class="small" role="status" aria-live="polite" hidden></p></div>
+  <div class="actions"><button id="installFromInvite" class="navbtn" type="button">Instalar ChatGEB</button><button id="laterInstall" class="navbtn secondary" type="button">Agora não</button><button id="installedAck" class="navbtn secondary" type="button">Já instalei</button></div>
+ </section>
+ <section id="guestPanel" class="guestpanel" hidden aria-label="Como deseja ser chamado">
+   <h2 style="font-size:18px">Como podemos chamar você?</h2>
+   <p>Preenchimento opcional: esses dados não criam login nem verificam sua identidade. Você pode alterar ou apagar depois.</p>
+   <form id="guestForm" class="stack">
+     <div class="guestfields">
+       <label class="field" for="guestName">Nome ou como prefere ser chamado<input id="guestName" type="text" maxlength="90" autocomplete="nickname" placeholder="Seu nome (opcional)"></label>
+       <label class="field" for="guestEmail">E-mail<input id="guestEmail" type="email" maxlength="254" autocomplete="email" placeholder="E-mail (opcional)"></label>
+       <label class="field" for="guestPhone">Telefone com DDD<input id="guestPhone" type="tel" maxlength="25" autocomplete="tel" placeholder="Telefone (opcional)"></label>
+     </div>
+     <div class="guestactions"><button type="submit" class="navbtn">Salvar informações</button><button id="cancelGuest" type="button" class="navbtn">Continuar sem informar</button><button id="clearGuest" type="button" class="navbtn">Apagar dados informados</button></div>
+     <p id="guestMessage" role="status" aria-live="polite" class="small"></p>
+   </form>
+ </section>
+ <section id="meetBar" class="meetbar" aria-label="Videochamada Google Meet">
+  <div><strong>Videochamada pelo Google Meet</strong><p id="meetStatusText" role="status" aria-live="polite">Você pode pedir uma videochamada à equipe.</p></div>
+  <div class="actions"><button id="requestMeet" type="button">Solicitar videochamada</button><button id="cancelMeet" type="button" hidden>Cancelar pedido</button><a id="meetJoin" class="meet-join" href="#" target="_blank" rel="noopener noreferrer" hidden>Entrar na videochamada</a></div>
+ </section>
+ <div class="messages" id="messages" role="log" aria-live="polite" aria-relevant="additions" aria-label="Mensagens da conversa"><div class="empty">Escreva sua mensagem abaixo para iniciar a conversa.</div></div>
+ <form id="sendForm" class="composer"><label for="chatText">Sua mensagem</label><div class="sendline"><textarea id="chatText" maxlength="1500" placeholder="Escreva aqui o que você precisa…" required rows="2"></textarea><button id="sendButton" type="submit">Enviar</button></div><div id="sendMessage" role="status" aria-live="polite" class="small"></div></form>
+</section>
+<section id="profileView" class="profilebox" hidden><button id="backProfile" type="button" class="navbtn">← Voltar à conversa</button><div class="panel" style="margin-top:16px"><h2>Meu cadastro</h2><p id="profileEmail" class="small"></p><form id="profileForm" class="stack"><label class="field">Nome completo<input id="fullName" autocomplete="name" maxlength="120" required></label><div class="formgrid"><label class="field">DDI<input id="ddi" type="tel" value="+55" required></label><label class="field">DDD<input id="ddd" inputmode="numeric" required placeholder="62"></label><label class="field">WhatsApp<input id="number" type="tel" inputmode="tel" required></label></div><label class="field">Data de nascimento<input id="birthDate" type="date" required></label><label class="checkbox"><input id="birthdayOptIn" type="checkbox">Quero receber felicitações de aniversário quando o recurso estiver disponível.</label><button class="choice" type="submit">Salvar meus dados</button><p id="profileStatus" class="small" role="status" aria-live="polite"></p></form></div></section>
+<section id="adminView" hidden><div class="actions" style="margin-bottom:16px"><button id="backAdmin" type="button" class="navbtn">← Atendimento público</button></div><h1 style="font-size:30px">Caixa de atendimento</h1><p>Mensagens recebidas pelos canais do Grupo Eduarda Bispo. Somente contas autorizadas podem visualizar e responder.</p><div class="admin-filter"><label for="adminChannelFilter">Filtrar por área</label><select id="adminChannelFilter"><option value="">Todas as áreas</option><option value="saude">GEB Saúde</option><option value="educacao">GEB Educação</option><option value="empresarial">GEB Empresarial</option><option value="inclusao">GEB Inclusão</option><option value="tecnologia">GEB Tecnologia</option><option value="eduarda">Eduarda Bispo</option><option value="institucional">Atendimento geral — histórico anterior</option></select></div><div class="split"><div id="adminList" class="listbox"><p class="small">Carregando conversas…</p></div><div class="chat" style="min-height:520px"><div class="chathead"><div><h2 id="adminTitle" style="margin:0">Escolha uma conversa</h2><p id="adminIdentity" class="small" style="margin:5px 0 0"></p></div></div><section id="adminMeetBox" class="meetadmin" hidden aria-label="Gerenciar solicitação de videochamada">
+  <strong>Videochamada com este contato</strong>
+  <p id="adminMeetText" role="status" aria-live="polite"></p>
+  <label for="adminMeetUrl" id="adminMeetUrlLabel" hidden>Cole o link do Google Meet criado para esta conversa</label>
+  <input id="adminMeetUrl" type="url" inputmode="url" placeholder="https://meet.google.com/abc-defg-hij" autocomplete="off" hidden>
+  <div class="actions"><button id="approveMeet" type="button" hidden>Aceitar e enviar link</button><button id="declineMeet" type="button" class="secondary" hidden>Não aceitar agora</button></div>
+ </section>
+ <div id="adminMessages" class="messages"><div class="empty">Selecione uma conversa para visualizar e responder.</div></div><form id="replyForm" class="composer"><label for="replyText">Sua resposta</label><div class="sendline"><textarea id="replyText" maxlength="1500" rows="2" placeholder="Responder ao visitante…" required disabled></textarea><button id="replyButton" type="submit" disabled>Responder</button></div><div id="replyStatus" role="status" aria-live="polite" class="small"></div></form></div></div></section>
+</main>
+<aside class="articles-footer" aria-labelledby="articlesTitle"><h2 id="articlesTitle">Leituras recentes do Blog GEB</h2><p id="articlesHelp">Artigos da data mais recente publicada, conforme a área escolhida.</p><ul id="articlesList" class="article-links"><li>Consultando publicações…</li></ul><a id="articlesMore" class="more" href="https://blog.grupoeduardabispo.com.br/" target="_blank" rel="noopener noreferrer">Conhecer o Blog GEB</a></aside>
+<footer class="footer"><span>ChatGEB · GEB Conecta</span><span>Acessibilidade e privacidade no atendimento</span></footer>
+</div>
+<script>
+(function(){
+'use strict';
+const CHANNELS={saude:'GEB Saúde',educacao:'GEB Educação',empresarial:'GEB Empresarial',inclusao:'GEB Inclusão',tecnologia:'GEB Tecnologia',eduarda:'Eduarda Bispo',institucional:'Atendimento geral (histórico anterior)'};
+const BLOG_CAT={saude:'Saúde',educacao:'Educação',empresarial:'Empresarial',inclusao:'Inclusão',tecnologia:'Tecnologia',eduarda:'Desenvolvimento'};
+const staffMode=new URLSearchParams(location.search).get('acesso')==='equipe';
+const sourceParam=new URLSearchParams(location.search).get('canal')||'';
+const initialChannel=Object.hasOwn(CHANNELS,sourceParam)&&sourceParam!=='institucional'?sourceParam:'';
+const state={csrf:'',account:null,isAdmin:false,clientId:'',googleNonce:'',view:'welcomeView',selectedThread:'',lastMessages:'',lastAdminMessages:'',ready:false,guest:null,guestPromptDismissed:false,installPromptDismissed:false,appInstallAcknowledged:false,guestCode:'',vapidPublicKey:'',notificationsEnabled:false,pushSubscribed:false,chatSeen:null,adminSeen:null,channel:initialChannel,adminFilter:'',selectedContactName:'',selectedChannel:'',blogArticles:null,meetSeen:{},adminMeetSeen:null,meetState:null};
+const $=id=>document.getElementById(id);
+function notice(id,msg,err){const x=$(id);x.textContent=msg||'';x.className=err?'error':'small';}
+function view(id){['welcomeView','chatView','profileView','adminView'].forEach(v=>$(v).hidden=v!==id);state.view=id;}
+async function api(action,data={}){
+ const options={credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}};
+ if(action==='status'){options.method='GET';}
+ else{options.method='POST';options.headers['Content-Type']='application/json';options.headers['X-CSRF-Token']=state.csrf;options.body=JSON.stringify(Object.assign({action},data));}
+ let response;
+ try{response=await fetch('./api.php'+(action==='status'?'?action=status':''),options);}catch(_){throw new Error('Não foi possível conectar. Confira sua internet e tente novamente.');}
+ let result;try{result=await response.json();}catch(_){throw new Error('O atendimento não está disponível neste momento.');}
+ if(!response.ok||!result.ok)throw new Error(result.error||'Não foi possível completar a operação.');
+ return result;
+}
+function signed(){return !!state.account;}
+function setAccount(account,isAdmin){
+ state.account=account||null;state.isAdmin=!!isAdmin;
+ $('showProfile').hidden=!signed();$('editGuest').hidden=signed();$('logout').hidden=!signed();$('showAdmin').hidden=!state.isAdmin||!staffMode;
+ $('enterGuest').textContent=signed()?'Acessar minha conversa':'Conversar sem cadastro';
+ $('enterStaff').hidden=true;
+ $('chatTitle').textContent=signed()?'Minha conversa':'Conversa como visitante';
+ $('chatSubtitle').textContent=signed()?'Conectado: '+state.account.email:
+  'Você está como '+(state.guest&&state.guest.name?state.guest.name:'Anônimo');
+ $('guestInvite').hidden=true;$('guestPanel').hidden=true;
+}
+function renderMessages(target,messages,mineSender){
+ const el=$(target);const signature=JSON.stringify(messages);
+ if(target==='messages'&&signature===state.lastMessages)return;
+ if(target==='adminMessages'&&signature===state.lastAdminMessages)return;
+ if(target==='messages')state.lastMessages=signature;else state.lastAdminMessages=signature;
+ el.replaceChildren();
+ if(!messages.length){const info=document.createElement('div');info.className='empty';info.textContent='Ainda não há mensagens. Escreva abaixo para começar.';el.append(info);return;}
+ for(const m of messages){const b=document.createElement('div');b.className='bubble'+(m.sender===mineSender?' mine':'')+(m.sender==='system'?' system':'');const by=document.createElement('span');by.className='by';
+ const person=target==='adminMessages'?(state.selectedContactName||'Anônimo'):
+   state.account?(state.account.fullName||state.account.email||'Você'):(state.guest&&state.guest.name?state.guest.name:'Anônimo');
+ by.textContent=m.sender==='operator'?(CHANNELS[target==='adminMessages'?state.selectedChannel:state.channel]||'Atendimento GEB'):
+  m.sender==='visitor'?person:'Aviso';const t=document.createElement('span');t.textContent=m.body;b.append(by,t);el.append(b);}
+ el.scrollTop=el.scrollHeight;
+}
+
+/* Avisos do ChatGEB: som gerado no navegador, ativado somente após interação. */
+let soundContext=null, installPrompt=null;
+function saveAlerts(value){try{localStorage.setItem('chatgeb_avisos_v1',value?'1':'0');}catch(_){}}
+function storedAlerts(){try{return localStorage.getItem('chatgeb_avisos_v1')==='1'}catch(_){return false}}
+function unlockSound(){
+ const Context=window.AudioContext||window.webkitAudioContext;
+ if(!Context)return;
+ try{
+   if(!soundContext)soundContext=new Context();
+   if(soundContext.state==='suspended')soundContext.resume().catch(()=>{});
+ }catch(_){}
+}
+function playAlertSound(forcePreview=false){
+ if(!state.notificationsEnabled&&!forcePreview)return;
+ if(!soundContext||soundContext.state!=='running')return;
+ // Assinatura sonora ORIGINAL ChatGEB: quatro toques percussivos ascendentes,
+ // com resolução suave. Não reproduz sons de qualquer outra marca.
+ const notes=[
+  {offset:0.00,hz:493.88,len:.12},
+  {offset:.13,hz:659.25,len:.13},
+  {offset:.27,hz:587.33,len:.13},
+  {offset:.42,hz:880.00,len:.24}
+ ];
+ try{
+  const base=soundContext.currentTime+.016;
+  notes.forEach(({offset,hz,len},index)=>{
+   const t=base+offset;
+   const osc=soundContext.createOscillator(),overtone=soundContext.createOscillator();
+   const amp=soundContext.createGain(),high=soundContext.createGain();
+   osc.type='sine';osc.frequency.setValueAtTime(hz,t);
+   overtone.type='triangle';overtone.frequency.setValueAtTime(hz*2,t);
+   const peak=index===3?.075:.065;
+   amp.gain.setValueAtTime(.0001,t);
+   amp.gain.exponentialRampToValueAtTime(peak,t+.012);
+   amp.gain.exponentialRampToValueAtTime(.0001,t+len);
+   high.gain.setValueAtTime(.0001,t);
+   high.gain.exponentialRampToValueAtTime(.012,t+.015);
+   high.gain.exponentialRampToValueAtTime(.0001,t+len*.72);
+   osc.connect(amp);amp.connect(soundContext.destination);
+   overtone.connect(high);high.connect(soundContext.destination);
+   osc.start(t);overtone.start(t);
+   osc.stop(t+len+.015);overtone.stop(t+len+.015);
+  });
+ }catch(_){}
+}
+$('previewAlert').addEventListener('click',()=>{
+ unlockSound();
+ playAlertSound(true);
+ notice('notificationHelp','Este é o toque exclusivo do ChatGEB. Para receber avisos, ative as notificações.');
+});
+function setAlertButton(){
+ $('notificationToggle').textContent=state.notificationsEnabled?'Desativar avisos':'Ativar avisos e som';
+ $('notificationToggle').setAttribute('aria-pressed',state.notificationsEnabled?'true':'false');
+}
+function toastNewMessage(text){
+ $('notificationBannerText').textContent=text;
+ $('notificationBanner').hidden=false;
+ $('notificationBanner').classList.remove('alert-flash');
+ void $('notificationBanner').offsetWidth;
+ $('notificationBanner').classList.add('alert-flash');
+ if(state.isAdmin && state.view!=='adminView'){
+  $('adminUnread').hidden=false;
+  $('showAdmin').classList.add('has-unread');
+ }
+ document.title='● Nova mensagem | ChatGEB';
+ playAlertSound();
+ if(state.notificationsEnabled && document.hidden && !state.pushSubscribed &&
+    'Notification' in window && Notification.permission==='granted' && 'serviceWorker' in navigator){
+    navigator.serviceWorker.ready.then(reg=>reg.showNotification('ChatGEB — Nova mensagem',{
+      body:'Abra o ChatGEB para visualizar.',tag:'chatgeb-foreground',icon:'./icon.svg'
+    })).catch(()=>{});
+ }
+}
+$('dismissNotification').addEventListener('click',()=>{
+ $('notificationBanner').hidden=true;$('notificationBanner').classList.remove('alert-flash');document.title='ChatGEB | Atendimento GEB';
+});
+function publicKeyBytes(s){
+ const x=atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4));
+ return Uint8Array.from(x,c=>c.charCodeAt(0));
+}
+async function pushSubscribe(){
+ if (!state.vapidPublicKey || !('serviceWorker' in navigator) ||
+     !('PushManager' in window) || !('Notification' in window) || Notification.permission!=='granted'){
+   state.pushSubscribed=false;return false;
+ }
+ const reg=await navigator.serviceWorker.register('./sw.js',{scope:'./'});
+ let subscription=await reg.pushManager.getSubscription();
+ if(!subscription){
+   subscription=await reg.pushManager.subscribe({
+     userVisibleOnly:true,
+     applicationServerKey:publicKeyBytes(state.vapidPublicKey)
+   });
+ }
+ await api('push_subscribe',{role:state.isAdmin?'admin':'chat',endpoint:subscription.endpoint});
+ state.pushSubscribed=true;return true;
+}
+async function disableNotifications(){
+ state.notificationsEnabled=false;saveAlerts(false);setAlertButton();state.pushSubscribed=false;
+ try{
+   const reg=await navigator.serviceWorker.getRegistration('./');
+   const sub=reg && await reg.pushManager.getSubscription();
+   if(sub){
+      await api('push_unsubscribe',{endpoint:sub.endpoint}).catch(()=>{});
+      await sub.unsubscribe();
+   }
+ }catch(_){}
+ notice('notificationHelp','Avisos e som desativados neste dispositivo.');
+}
+$('notificationToggle').addEventListener('click',async()=>{
+ if(state.notificationsEnabled){await disableNotifications();return;}
+ // Solicitação de permissão feita diretamente no gesto do usuário.
+ unlockSound();
+ const permPromise=('Notification' in window)?Notification.requestPermission():Promise.resolve('unsupported');
+ state.notificationsEnabled=true;saveAlerts(true);setAlertButton();
+ const perm=await permPromise;
+ if(perm==='granted'){
+   try{
+     const push=await pushSubscribe();
+     notice('notificationHelp',push?
+       'Avisos e som ativados. Você também poderá receber notificações com o chat fechado, se o aparelho permitir.':
+       'Som ativado enquanto a página estiver aberta. Avisos com o chat fechado não estão disponíveis neste navegador.');
+   }catch(e){
+     state.pushSubscribed=false;
+     notice('notificationHelp','Som ativado no chat. Não foi possível ativar os avisos com o aplicativo fechado.');
+   }
+ }else if(perm==='denied'){
+   notice('notificationHelp','Som ativado no chat. O navegador bloqueou notificações; libere-as nas permissões do site se desejar.');
+ }else{
+   notice('notificationHelp','Som ativado enquanto a página estiver aberta. Notificações externas dependem do navegador.');
+ }
+ playAlertSound();
+});
+window.addEventListener('pointerdown',()=>{if(state.notificationsEnabled)unlockSound();},{passive:true});
+window.addEventListener('beforeinstallprompt',event=>{
+ event.preventDefault();installPrompt=event;updateOnboarding();
+});
+$('installChat').addEventListener('click',installApp);
+window.addEventListener('appinstalled',()=>{
+ state.appInstallAcknowledged=true;
+ try{localStorage.setItem('chatgeb_installed_ack_v1','1')}catch(_){}
+ installPrompt=null;updateOnboarding();
+});
+window.matchMedia?.('(display-mode: standalone)')?.addEventListener?.('change',updateOnboarding);
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});
+ navigator.serviceWorker.addEventListener('message',event=>{
+   if(event.data?.type==='chatgeb:new-message'){
+     if(state.channel && (state.view==='chatView'||state.view==='welcomeView'))loadChat().catch(()=>{});
+     if(state.isAdmin)loadThreads().catch(()=>{});
+   }
+   if(event.data?.type==='chatgeb:open' && state.csrf){
+     // Se o aplicativo abrir sem área, a pessoa escolhe antes de acessar a conversa.
+     if(state.channel)enterChat(!signed()).catch(()=>{});
+     else view('welcomeView');
+   }
+ });
+}
+async function restoreNotifications(){
+ state.notificationsEnabled=storedAlerts();
+ if(state.notificationsEnabled && 'Notification' in window && Notification.permission==='granted'){
+   try{await pushSubscribe()}catch(_){state.pushSubscribed=false}
+ }else if(state.notificationsEnabled && 'Notification' in window && Notification.permission==='denied'){
+   notice('notificationHelp','Notificações do aparelho bloqueadas neste navegador. Os avisos dentro do ChatGEB continuam disponíveis; para ouvir o toque, ative o som.');
+ }
+ setAlertButton();
+}
+
+
+function showMeetStatus(meet){
+ state.meetState=meet;
+ const status=(meet&&meet.status)||'none';
+ const label=$('meetStatusText'),button=$('requestMeet'),cancel=$('cancelMeet'),join=$('meetJoin');
+ join.hidden=true;join.removeAttribute('href');cancel.hidden=status!=='requested';
+ button.hidden=status==='requested';
+ if(status==='requested'){
+  label.textContent='Solicitação enviada. A equipe precisa aceitar antes de liberar o link.';
+ }else if(status==='accepted'&&meet.url){
+  label.textContent='Videochamada aceita. O link está disponível nesta conversa.';
+  join.href=meet.url;join.hidden=false;button.textContent='Solicitar outra videochamada';
+ }else if(status==='declined'){
+  label.textContent='A solicitação não foi aceita neste momento. Você pode continuar por mensagem.';
+  button.textContent='Solicitar videochamada';
+ }else if(status==='cancelled'){
+  label.textContent='Pedido cancelado. Você pode solicitar novamente.';
+  button.textContent='Solicitar videochamada';
+ }else{
+  label.textContent='Precisa conversar por vídeo? Solicite uma videochamada à equipe.';
+  button.textContent='Solicitar videochamada';
+ }
+}
+async function loadMeet(){
+ if(!state.channel)return;
+ const channel=state.channel;
+ const result=await api('meet_status',{channel});
+ if(state.channel!==channel)return;
+ const meet=result.meet||{status:'none',updatedAt:0};
+ const signature=meet.status+'|'+(meet.updatedAt||0);
+ const previous=state.meetSeen[channel];
+ if(previous&&previous!==signature){
+  if(meet.status==='accepted')toastNewMessage('Sua videochamada foi aceita. O link do Google Meet está disponível.');
+  else if(meet.status==='declined')toastNewMessage('A equipe respondeu à sua solicitação de videochamada.');
+ }
+ state.meetSeen[channel]=signature;
+ showMeetStatus(meet);
+}
+$('requestMeet').addEventListener('click',async()=>{
+ if(!state.channel)return;
+ const button=$('requestMeet');button.disabled=true;
+ try{
+  const result=await api('meet_request',{channel:state.channel});
+  const meet=result.meet;
+  state.meetSeen[state.channel]=meet.status+'|'+meet.updatedAt;
+  showMeetStatus(meet);
+  notice('sendMessage','Solicitação de videochamada enviada à equipe.');
+ }catch(e){notice('sendMessage',e.message,true)}
+ finally{button.disabled=false;}
+});
+$('cancelMeet').addEventListener('click',async()=>{
+ const button=$('cancelMeet');button.disabled=true;
+ try{
+  const result=await api('meet_cancel',{channel:state.channel});
+  const meet=result.meet;state.meetSeen[state.channel]=meet.status+'|'+meet.updatedAt;
+  showMeetStatus(meet);notice('sendMessage','Solicitação cancelada.');
+ }catch(e){notice('sendMessage',e.message,true)}
+ finally{button.disabled=false;}
+});
+async function loadAdminMeetStatus(){
+ if(!state.selectedThread)return;
+ const thread=state.selectedThread;
+ const result=await api('admin_meet_status',{thread});
+ if(thread!==state.selectedThread)return;
+ const meet=result.meet||{status:'none'};
+ const box=$('adminMeetBox'),status=$('adminMeetText'),field=$('adminMeetUrl');
+ const waiting=meet.status==='requested';
+ box.hidden=meet.status==='none';
+ field.hidden=!waiting;$('adminMeetUrlLabel').hidden=!waiting;
+ $('approveMeet').hidden=!waiting;$('declineMeet').hidden=!waiting;
+ if(waiting)status.textContent='Este contato solicitou uma videochamada. Crie uma reunião no Google Meet e cole o link. Ele será enviado apenas após o aceite.';
+ else if(meet.status==='accepted')status.textContent='Videochamada aceita e link compartilhado: '+meet.url;
+ else if(meet.status==='declined')status.textContent='Solicitação não aceita.';
+ else if(meet.status==='cancelled')status.textContent='Solicitação cancelada pelo visitante.';
+}
+async function respondMeet(decision){
+ if(!state.selectedThread)return;
+ const button=decision==='accept'?$('approveMeet'):$('declineMeet');
+ button.disabled=true;
+ try{
+  const result=await api('admin_meet_reply',{
+   thread:state.selectedThread,decision,
+   meetUrl:decision==='accept'?$('adminMeetUrl').value.trim():''
+  });
+  notice('replyStatus',result.meet.status==='accepted'?'Link aprovado e enviado ao contato.':'Solicitação respondida.');
+  $('adminMeetUrl').value='';
+  await loadAdminMeetStatus();await loadThreads();
+ }catch(e){notice('replyStatus',e.message,true)}
+ finally{button.disabled=false}
+}
+$('approveMeet').addEventListener('click',()=>respondMeet('accept'));
+$('declineMeet').addEventListener('click',()=>respondMeet('decline'));
+
+async function loadChat(){
+ if(!state.channel)return;
+ const requested=state.channel;
+ const res=await api('chat_history',{channel:requested});
+ if(requested!==state.channel||res.channel!==requested)return;
+ const incoming=new Set(res.messages.filter(m=>m.sender==='operator').map(m=>m.id));
+ if(state.chatSeen!==null){
+   const fresh=[...incoming].filter(id=>!state.chatSeen.has(id));
+   if(fresh.length)toastNewMessage('Sua mensagem foi respondida.');
+ }
+ state.chatSeen=incoming;
+ renderMessages('messages',res.messages,'visitor');
+ await loadMeet();
+}
+
+function installedOnDevice(){
+ const display=window.matchMedia?.('(display-mode: standalone)');
+ return !!(display?.matches || navigator.standalone===true || state.appInstallAcknowledged);
+}
+function profileReady(){
+ if(signed())return !!state.account?.profileComplete;
+ const g=state.guest||{};
+ return !!(String(g.name||'').trim() && String(g.email||'').trim() && String(g.phone||'').trim());
+}
+function updateOnboarding(){
+ const show=state.view==='chatView' && !!state.channel;
+ const missing=show && !profileReady();
+ const profileInvite=$('guestInvite'),installInvite=$('installInvite');
+ profileInvite.hidden=!missing;
+ if(missing){
+  $('guestInviteTitle').textContent=signed()?'Complete seu cadastro':'Complete seus dados, se desejar';
+  $('guestInviteMessage').textContent=signed()?
+    'Atualize seus dados para facilitar o atendimento. Seu login pelo Google já está ativo.':
+    'Informe nome, e-mail e telefone para facilitar futuras respostas. É opcional e não cria uma conta.';
+  $('openGuestForm').textContent=signed()?'Completar meu cadastro':'Completar meus dados';
+  profileInvite.classList.toggle('compact',state.guestPromptDismissed);
+ }
+ const installing=show && !missing && !installedOnDevice();
+ installInvite.hidden=!installing;
+ installInvite.classList.toggle('compact',state.installPromptDismissed);
+ $('installChat').hidden=!installing || !installPrompt;
+ if(installing){
+  $('installFromInvite').textContent=installPrompt?'Instalar ChatGEB':'Como instalar';
+ }
+}
+function showInstallInstructions(){
+ const agent=navigator.userAgent||'';
+ let guidance='No menu do navegador, escolha Instalar aplicativo ou Adicionar à tela inicial.';
+ if(/iPhone|iPad|iPod/i.test(agent)){
+  guidance='No Safari, toque em Compartilhar e escolha Adicionar à Tela de Início. Depois, abra o ChatGEB pelo novo ícone.';
+ }else if(/Android/i.test(agent)){
+  guidance='No menu do Chrome, toque em Instalar aplicativo ou Adicionar à tela inicial.';
+ }
+ $('installInstructions').textContent=guidance;
+ $('installInstructions').hidden=false;
+ $('installInvite').classList.remove('compact');
+ state.installPromptDismissed=false;
+}
+async function installApp(){
+ if(installedOnDevice()){updateOnboarding();return;}
+ if(!installPrompt){showInstallInstructions();return;}
+ const event=installPrompt;
+ try{
+  event.prompt();
+  const choice=await event.userChoice;
+  installPrompt=null;
+  if(choice?.outcome!=='accepted'){
+   notice('notificationHelp','Se preferir, você pode instalar o ChatGEB posteriormente.');
+  }
+ }catch(_){showInstallInstructions()}
+ updateOnboarding();
+}
+$('installFromInvite').addEventListener('click',installApp);
+$('laterInstall').addEventListener('click',()=>{
+ state.installPromptDismissed=true;updateOnboarding();
+});
+$('installedAck').addEventListener('click',()=>{
+ state.appInstallAcknowledged=true;
+ try{localStorage.setItem('chatgeb_installed_ack_v1','1')}catch(_){}
+ updateOnboarding();
+});
+try{state.appInstallAcknowledged=localStorage.getItem('chatgeb_installed_ack_v1')==='1'}catch(_){}
+
+async function loadGuestProfile(){
+ const r=await api('guest_profile',{channel:state.channel});state.guest=r.profile||{};state.guestCode=r.visitorCode||'';
+ $('guestName').value=state.guest.name||'';$('guestEmail').value=state.guest.email||'';$('guestPhone').value=state.guest.phone||'';
+ $('chatSubtitle').textContent='Você está como '+(state.guest.name||'Anônimo')+' · '+CHANNELS[state.channel];
+ $('guestPanel').hidden=true;
+ state.lastMessages='';await loadChat();
+ updateOnboarding();
+}
+function openGuestPanel(){
+ if(signed()){$('showProfile').click();return;}
+ $('guestInvite').hidden=true;
+ $('guestPanel').hidden=false;
+ $('guestName').focus();
+}
+$('editGuest').addEventListener('click',openGuestPanel);
+$('openGuestForm').addEventListener('click',openGuestPanel);
+$('ignoreGuestForm').addEventListener('click',()=>{state.guestPromptDismissed=true;updateOnboarding();});
+$('cancelGuest').addEventListener('click',()=>{$('guestPanel').hidden=true;updateOnboarding();});
+$('clearGuest').addEventListener('click',async()=>{
+ try{const r=await api('guest_profile_save',{channel:state.channel,name:'',email:'',phone:''});state.guest=r.profile;state.guestPromptDismissed=false;$('guestName').value='';$('guestEmail').value='';$('guestPhone').value='';$('chatSubtitle').textContent='Você está como Anônimo · '+CHANNELS[state.channel];state.lastMessages='';await loadChat();updateOnboarding();notice('guestMessage','Dados de identificação apagados. Sua conversa continua disponível.');}catch(e){notice('guestMessage',e.message,true);}
+});
+$('guestForm').addEventListener('submit',async event=>{
+ event.preventDefault();
+ const button=event.submitter; if(button)button.disabled=true;
+ try{
+  const r=await api('guest_profile_save',{channel:state.channel,name:$('guestName').value.trim(),email:$('guestEmail').value.trim(),phone:$('guestPhone').value.trim()});
+  state.guest=r.profile;state.guestPromptDismissed=true;
+  $('chatSubtitle').textContent='Você está como '+(state.guest.name||'Anônimo')+' · '+CHANNELS[state.channel];
+  $('guestPanel').hidden=true;state.lastMessages='';await loadChat();updateOnboarding();notice('sendMessage','Informações salvas apenas para esta conversa. Você pode alterar ou apagar quando quiser.');
+ }catch(e){notice('guestMessage',e.message,true);}finally{if(button)button.disabled=false;}
+});
+
+
+/* Artigos do catálogo público do Blog GEB — preserva data e URL do artigo original. */
+function normCat(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
+function postDate(a){
+ const iso=String(a.dataPublicacaoISO||'');
+ if(/^\d{4}-\d{2}-\d{2}$/.test(iso))return iso;
+ const d=String(a.dataPublicacao||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+ return d?d[3]+'-'+d[2].padStart(2,'0')+'-'+d[1].padStart(2,'0'):'0000-00-00';
+}
+function renderArticles(){
+ const list=$('articlesList');list.replaceChildren();
+ const category=BLOG_CAT[state.channel]||'';
+ const name=category?(CHANNELS[state.channel]||'GEB'):'Grupo Eduarda Bispo';
+ $('articlesTitle').textContent=category?'Leituras recentes · '+name:'Leituras recentes do Blog GEB';
+ const more=new URL('https://blog.grupoeduardabispo.com.br/');
+ if(category)more.searchParams.set('categoria',category);
+ $('articlesMore').href=more.href;
+ $('articlesMore').textContent=category?'Ver mais artigos desta área':'Conhecer o Blog GEB';
+ const all=state.blogArticles;
+ if(!Array.isArray(all)){
+  const li=document.createElement('li');li.textContent='Consulte os artigos mais recentes no Blog GEB.';list.append(li);
+  $('articlesHelp').textContent='Conteúdos da editoria relacionados ao atendimento.';
+  return;
+ }
+ const matches=all.filter(a=>{
+  if(!a||a.status!=='Publicado'||!a.titulo)return false;
+  if(!category)return true;
+  const cats=Array.isArray(a.categorias)?a.categorias:[a.categoria];
+  return cats.some(c=>normCat(c)===normCat(category));
+ }).sort((a,b)=>postDate(b).localeCompare(postDate(a)));
+ const lastDate=matches.length?postDate(matches[0]):'';
+ const posts=matches.filter(a=>postDate(a)===lastDate).slice(0,4);
+ if(!posts.length){
+  const li=document.createElement('li');li.textContent='Artigos desta área disponíveis no Blog GEB.';list.append(li);
+  $('articlesHelp').textContent='Acesse o catálogo completo de publicações.';
+  return;
+ }
+ const [year,month,day]=lastDate.split('-');
+ $('articlesHelp').textContent='Publicações de '+day+'/'+month+'/'+year+' · Fonte: Blog GEB.';
+ for(const a of posts){
+  const slug=String(a.slug||'').trim();
+  const articleUrl=a.canonicalUrl||('https://blog.grupoeduardabispo.com.br/artigo/'+encodeURIComponent(slug)+'/');
+  let url;
+  try{url=new URL(articleUrl);}catch(_){continue;}
+  if(url.hostname!=='blog.grupoeduardabispo.com.br'||url.protocol!=='https:')continue;
+  const li=document.createElement('li'),link=document.createElement('a');
+  link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';link.textContent=String(a.titulo);
+  li.append(link);list.append(li);
+ }
+}
+function initArticles(){
+ renderArticles();
+ const cached=window.GEB_CATALOGO_INTEGRAL;
+ if(cached && Array.isArray(cached.artigos)){state.blogArticles=cached.artigos;renderArticles();return;}
+ const script=document.createElement('script');script.async=true;
+ script.src='https://blog.grupoeduardabispo.com.br/conteudo/indices/catalogo-integral.js?v='+new Date().toISOString().slice(0,10);
+ script.onload=()=>{
+  const data=window.GEB_CATALOGO_INTEGRAL;
+  if(data&&Array.isArray(data.artigos)){state.blogArticles=data.artigos;renderArticles();}
+ };
+ script.onerror=()=>renderArticles();
+ document.head.append(script);
+}
+
+function selectChannel(channel,source){
+ if(!Object.hasOwn(CHANNELS,channel)||channel==='institucional')channel='';
+ const changed=channel!==state.channel;
+ state.channel=channel;
+ $('welcomeChannel').value=channel;
+ if(channel)$('chatChannel').value=channel;
+ const u=new URL(location.href);
+ if(channel)u.searchParams.set('canal',channel);else u.searchParams.delete('canal');
+ history.replaceState(null,'',u.pathname+u.search+u.hash);
+ if(changed){
+  state.lastMessages='';state.chatSeen=null;state.guest=null;state.guestPromptDismissed=false;
+  state.adminSeen=null;$('notificationBanner').hidden=true;state.meetState=null;
+  if(state.view==='chatView'&&channel){enterChat(!signed()).catch(()=>{});}
+ }
+ notice('welcomeMessage','',false);
+ renderArticles();
+ if(state.view==='welcomeView' && state.channel)loadChat().catch(()=>{});
+}
+$('welcomeChannel').addEventListener('change',()=>selectChannel($('welcomeChannel').value,'welcome'));
+$('chatChannel').addEventListener('change',()=>selectChannel($('chatChannel').value,'chat'));
+
+let privacyTimer=null;
+function collapsePrivacy(){
+ clearTimeout(privacyTimer);privacyTimer=null;
+ $('privacyNotice').hidden=true;
+ $('privacySummary').hidden=false;
+ $('privacySummary').setAttribute('aria-expanded','false');
+}
+function showPrivacyIntro(){
+ clearTimeout(privacyTimer);
+ const channel=state.channel;
+ $('privacyText').textContent='Atendimento de '+CHANNELS[channel]+'. Suas mensagens ficam disponíveis à pessoa autorizada a atender este canal. Não compartilhe senhas nem códigos de acesso.';
+ let seen=false;
+ try{
+  const key='chatgeb_privacy_notice_v1_'+channel;
+  seen=sessionStorage.getItem(key)==='1';
+  if(!seen)sessionStorage.setItem(key,'1');
+ }catch(_){}
+ $('privacyNotice').hidden=seen;
+ $('privacySummary').hidden=!seen;
+ $('privacySummary').setAttribute('aria-expanded',seen?'false':'true');
+ if(!seen){
+  privacyTimer=setTimeout(()=>{
+   if(state.channel===channel)collapsePrivacy();
+  },6500);
+ }
+}
+$('dismissPrivacy').addEventListener('click',collapsePrivacy);
+$('privacySummary').addEventListener('click',()=>{
+ clearTimeout(privacyTimer);privacyTimer=null;
+ $('privacySummary').hidden=true;
+ $('privacyNotice').hidden=false;
+ $('privacySummary').setAttribute('aria-expanded','true');
+});
+
+async function enterChat(guest){
+ if(!state.channel){
+  view('welcomeView');notice('welcomeMessage','Selecione a área do GEB com a qual deseja falar.',true);
+  $('welcomeChannel').focus();return;
+ }
+ if(guest){location.hash='guest';}else{location.hash='conversa';}
+ view('chatView');$('chatChannel').value=state.channel;setAccount(state.account,state.isAdmin);showMeetStatus(state.meetState&&state.meetSeen[state.channel]?state.meetState:{status:'none'});
+ showPrivacyIntro();
+ notice('sendMessage','');try{if(!state.csrf){const s=await api('status');state.csrf=s.csrf;}await loadChat();if(guest&&!signed())await loadGuestProfile();}catch(e){notice('sendMessage',e.message,true);} updateOnboarding();$('chatText').focus({preventScroll:true});}
+$('enterGuest').addEventListener('click',()=>enterChat(!signed()));
+$('leaveChat').addEventListener('click',()=>{
+ view('welcomeView');location.hash='inicio';
+ // A sessão continua ativa. Mesmo na página inicial, as respostas serão consultadas.
+ if(state.channel)loadChat().catch(()=>{});
+});
+$('sendForm').addEventListener('submit',async event=>{event.preventDefault();const txt=$('chatText');const msg=txt.value.trim();if(!msg)return;const button=$('sendButton');button.disabled=true;notice('sendMessage','Enviando…');try{const r=await api('chat_send',{channel:state.channel,message:msg});txt.value='';renderMessages('messages',r.messages,'visitor');notice('sendMessage','Mensagem registrada nesta conversa.');}catch(e){notice('sendMessage',e.message,true)}finally{button.disabled=false;txt.focus();}});
+$('logout').addEventListener('click',async()=>{try{if(state.pushSubscribed){try{const reg=await navigator.serviceWorker.getRegistration('./');const sub=reg&&await reg.pushManager.getSubscription();if(sub)await api('push_unsubscribe',{endpoint:sub.endpoint});}catch(_){}}
+ await api('logout');const s=await api('status');state.csrf=s.csrf;setAccount(null,false);state.lastMessages='';view('welcomeView');location.hash='inicio';}catch(e){notice('sendMessage',e.message,true)}});
+function initGoogle(clientId){
+ const container=$('googleButton');container.replaceChildren();
+ if(!clientId){notice('googleMsg','Entrada com Google aguardando configuração. Você já pode conversar sem login.');return;}
+ let tries=0;
+ function render(){
+  if(!(window.google&&google.accounts&&google.accounts.id)){
+   if(++tries<25){setTimeout(render,180);return;}
+   notice('googleMsg','Não foi possível carregar o Google. Você pode continuar como visitante.',true);return;
+  }
+  google.accounts.id.initialize({client_id:clientId,nonce:state.googleNonce,callback:async function(result){
+   notice('googleMsg','Confirmando sua conta…');
+   try{const res=await api('google_login',{credential:result.credential});state.csrf=res.csrf;setAccount(res.account,res.isAdmin);state.lastMessages='';state.chatSeen=null;state.adminSeen=null;if(state.notificationsEnabled && 'Notification' in window && Notification.permission==='granted')pushSubscribe().catch(()=>{});if(state.isAdmin&&staffMode){await openStaff()}else{await enterChat(false)}notice('googleMsg','');}catch(e){notice('googleMsg',e.message,true);}
+  },auto_select:false,ux_mode:'popup'});
+  google.accounts.id.renderButton(container,{theme:'outline',size:'large',text:'signin_with',shape:'rectangular',width:300,locale:'pt-BR'});
+  notice('googleMsg','Não é necessário criar uma nova senha.');
+ }
+ render();
+}
+$('showProfile').addEventListener('click',()=>{if(!signed())return;const a=state.account;$('profileEmail').textContent='Conta Google: '+a.email;$('fullName').value=a.fullName||'';$('ddi').value=a.ddi||'+55';$('ddd').value=a.ddd||'';$('number').value=a.number||'';$('birthDate').value=a.birthDate||'';$('birthdayOptIn').checked=!!a.birthdayOptIn;notice('profileStatus','');view('profileView')});
+$('backProfile').addEventListener('click',()=>enterChat(false));
+$('profileForm').addEventListener('submit',async event=>{event.preventDefault();try{const result=await api('save_profile',{fullName:$('fullName').value.trim(),ddi:$('ddi').value.trim(),ddd:$('ddd').value.trim(),number:$('number').value.trim(),birthDate:$('birthDate').value,birthdayOptIn:$('birthdayOptIn').checked});setAccount(result.account,state.isAdmin);notice('profileStatus','Cadastro atualizado.');updateOnboarding();}catch(e){notice('profileStatus',e.message,true)}});
+async function loadThreads(){
+ const data=await api('admin_threads');const list=$('adminList');list.replaceChildren();
+ const current=new Map(data.threads.map(t=>[t.id,t.lastId]));
+ if(state.adminSeen!==null){
+   const fresh=data.threads.filter(t=>t.lastSender==='visitor' && t.lastId && state.adminSeen.get(t.id)!==t.lastId);
+   if(fresh.length)toastNewMessage(fresh.length===1?'Nova mensagem na caixa de atendimento.':fresh.length+' conversas com novas mensagens.');
+ }
+ state.adminSeen=current;
+ const meetings=new Map(data.threads.map(t=>[t.id,(t.meetStatus||'none')+'|'+(t.meetAt||0)]));
+ if(state.adminMeetSeen!==null){
+  const requests=data.threads.filter(t=>t.meetStatus==='requested'&&state.adminMeetSeen.get(t.id)!==meetings.get(t.id));
+  if(requests.length)toastNewMessage(requests.length===1?'Nova solicitação de videochamada.':requests.length+' solicitações de videochamada.');
+ }
+ state.adminMeetSeen=meetings;
+ const visible=data.threads.filter(t=>!state.adminFilter||t.channel===state.adminFilter);
+ if(!visible.length){const p=document.createElement('p');p.textContent='Nenhuma conversa recebida ainda.';list.append(p);return;}
+ for(const t of visible){
+  const btn=document.createElement('button');btn.type='button';btn.className='threadbtn'+(t.id===state.selectedThread?' active':'');
+  const title=document.createElement('strong');title.textContent=(CHANNELS[t.channel]||'Atendimento geral')+' · '+(t.name||'Anônimo');
+  const details=document.createElement('span');
+  const contact=[t.contactName?('Nome informado: '+t.contactName):'',t.email?('E-mail: '+t.email):'',t.phone?('Telefone: '+t.phone):'',t.device||'Não identificado'].filter(Boolean);
+  details.textContent=contact.join(' · ')+(t.identityVerified?'':' · Contatos não verificados');
+  const preview=document.createElement('span');preview.textContent=t.meetStatus==='requested'?'📹 Videochamada solicitada — aguardando resposta':(t.preview||'Conversa iniciada');
+  btn.append(title,details,document.createElement('br'),preview);
+  btn.addEventListener('click',()=>{
+   state.selectedThread=t.id;
+   state.selectedChannel=t.channel;
+   state.selectedContactName=t.contactName||(t.identityVerified?(t.name||'Usuário'):'Anônimo');
+   $('adminTitle').textContent=(CHANNELS[t.channel]||'Atendimento geral')+' · '+(t.name||'Anônimo');
+   $('adminIdentity').textContent=contact.join(' · ')+(t.identityVerified?'':' · Informações declaradas, sem verificação');
+   $('replyText').disabled=false;$('replyButton').disabled=false;state.lastAdminMessages='';
+   loadAdminMessages().catch(e=>notice('replyStatus',e.message,true));loadAdminMeetStatus().catch(e=>notice('replyStatus',e.message,true));loadThreads().catch(()=>{});
+  });
+  list.append(btn);
+ }
+}
+async function loadAdminMessages(){if(!state.selectedThread)return;const r=await api('admin_history',{thread:state.selectedThread});renderMessages('adminMessages',r.messages,'operator');}
+async function openStaff(){
+ if(!state.isAdmin||!staffMode)return;
+ $('adminUnread').hidden=true;$('showAdmin').classList.remove('has-unread');
+ view('adminView');location.hash='equipe';
+ try{await loadThreads();}catch(e){$('adminList').textContent=e.message;}
+}
+$('showAdmin').addEventListener('click',openStaff);
+$('enterStaff').addEventListener('click',openStaff);
+$('adminChannelFilter').addEventListener('change',()=>{
+ state.adminFilter=$('adminChannelFilter').value;
+ state.selectedThread='';state.selectedContactName='';state.selectedChannel='';state.lastAdminMessages='';
+ $('adminTitle').textContent='Escolha uma conversa';$('adminIdentity').textContent='';
+ $('replyText').disabled=true;$('replyButton').disabled=true;
+ $('adminMessages').replaceChildren();$('adminMeetBox').hidden=true;loadThreads().catch(e=>notice('replyStatus',e.message,true));
+});
+$('backAdmin').addEventListener('click',()=>{location.assign('./');});
+$('replyForm').addEventListener('submit',async event=>{event.preventDefault();if(!state.selectedThread)return;const msg=$('replyText').value.trim();if(!msg)return;$('replyButton').disabled=true;try{const r=await api('admin_reply',{thread:state.selectedThread,message:msg});$('replyText').value='';renderMessages('adminMessages',r.messages,'operator');notice('replyStatus','Resposta enviada.');await loadThreads();}catch(e){notice('replyStatus',e.message,true)}finally{$('replyButton').disabled=false;}});
+setInterval(()=>{
+ if(!state.csrf)return;
+ if(state.channel && (state.view==='chatView'||state.view==='welcomeView'))loadChat().catch(()=>{});
+ if(state.isAdmin)loadThreads().catch(()=>{});
+ if(state.view==='adminView'){loadAdminMessages().catch(()=>{});loadAdminMeetStatus().catch(()=>{});}
+},9000);
+(async()=>{try{const s=await api('status');state.csrf=s.csrf;state.googleNonce=s.googleNonce||'';state.ready=true;state.vapidPublicKey=s.vapidPublicKey||'';setAccount(s.account,s.isAdmin);initGoogle(s.googleClientId||'');await restoreNotifications();$('welcomeChannel').value=state.channel;
+ if(state.channel)$('chatChannel').value=state.channel;
+ initArticles();
+ if(staffMode&&!s.isAdmin){location.replace('./equipe/');return;}
+ if(s.account&&state.isAdmin&&staffMode){await openStaff();}
+ else if(s.account&&state.channel){await enterChat(false);}
+ else if(location.hash==='#guest'&&state.channel){await enterChat(true);}
+ else {
+  view('welcomeView');
+  if(state.channel)await loadChat();
+ }}catch(e){view('welcomeView');notice('welcomeMessage','O serviço está indisponível. Você pode tentar novamente mais tarde: '+e.message,true);notice('googleMsg','O servidor ainda precisa ser configurado.',true);}})();
+})();
+</script>
+<script src="https://accounts.google.com/gsi/client?hl=pt-BR" async defer></script>
+<script src="https://vlibras.gov.br/app/vlibras-plugin.js" defer></script>
+</body>
+</html>

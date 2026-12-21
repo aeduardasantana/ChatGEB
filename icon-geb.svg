@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-labelledby="t d">
+<title id="t">ChatGEB</title><desc id="d">Letras GEB em um balão de conversa.</desc>
+<rect width="192" height="192" rx="37" fill="#20252B"/>
+<path d="M39 27h114c12 0 21 9 21 21v79c0 12-9 21-21 21H93l-39 27v-27H39c-12 0-21-9-21-21V48c0-12 9-21 21-21Z" fill="#F6F1E7"/>
+<text x="96" y="110" text-anchor="middle" fill="#20252B" font-family="Arial Black,Arial,Helvetica,sans-serif" font-weight="900" font-size="59" letter-spacing="-2.5">GEB</text>
+</svg>

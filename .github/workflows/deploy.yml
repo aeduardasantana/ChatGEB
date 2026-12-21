@@ -1,0 +1,82 @@
+name: Publicar ChatGEB independente na Locaweb
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'equipe/**'
+      - '*.php'
+      - '*.js'
+      - '*.svg'
+      - '*.webmanifest'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chatgeb-locaweb-independente
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    name: Validar e publicar somente ChatGEB
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Obter código
+        uses: actions/checkout@v4
+
+      - name: Validar PHP, JavaScript e pasta privada
+        shell: bash
+        run: |
+          set -euo pipefail
+          for source in api.php chat-functions.php meet.php push.php google-config.php mail-config.php; do
+            php -l "$source"
+          done
+          node <<'NODE'
+          const fs=require('node:fs');
+          for(const file of ['index.html','equipe/index.html']){
+            const text=fs.readFileSync(file,'utf8');
+            const start=text.indexOf('<script>');
+            const end=text.indexOf('</script>',start+8);
+            if(start<0||end<0)throw new Error('Script principal não encontrado: '+file);
+            new Function(text.slice(start+8,end));
+            console.log('JavaScript validado: '+file);
+          }
+          const manifest=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));
+          if(manifest.icons[0].src!=='./icon-geb.svg')throw new Error('Ícone divergente');
+          NODE
+          grep -Fq "dirname(__DIR__, 2)" api.php
+          grep -Fq "'path' => '/'" api.php
+          grep -Fq "'path'=>'/'" api.php
+          test -s icon-geb.svg
+
+      - name: Preparar apenas os arquivos do ChatGEB
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/equipe
+          cp index.html dist/index.html
+          cp equipe/index.html dist/equipe/index.html
+          cp api.php chat-functions.php meet.php push.php google-config.php mail-config.php dist/
+          cp sw.js manifest.webmanifest icon-geb.svg icon.svg dist/
+          test -s dist/index.html
+          test -s dist/equipe/index.html
+          test -s dist/api.php
+          test -s dist/icon-geb.svg
+          test ! -e dist/agenzap
+          test ! -e dist/chatgeb
+          echo "Conteúdo isolado do ChatGEB:"
+          find dist -type f | sort
+
+      - name: Publicar na pasta do subdomínio ChatGEB
+        uses: locaweb/ftp-deploy@1.0.0
+        with:
+          host: ${{ secrets.HOST }}
+          user: ${{ secrets.USER }}
+          password: ${{ secrets.PASS }}
+          localDir: './dist/'
+          remoteDir: './public_html/chatgeb/'

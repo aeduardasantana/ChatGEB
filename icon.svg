@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="ChatGEB">
+  <rect width="192" height="192" rx="37" fill="#20252B"/>
+  <path d="M43 54h106a14 14 0 0 1 14 14v62a14 14 0 0 1-14 14h-55l-26 22v-22H43a14 14 0 0 1-14-14V68a14 14 0 0 1 14-14z" fill="#F6F1E7"/>
+  <path d="M57 85h78M57 109h57" stroke="#20252B" stroke-width="12" stroke-linecap="round"/>
+</svg>
