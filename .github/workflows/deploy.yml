@@ -33,7 +33,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for source in api.php chat-functions.php meet.php push.php google-config.php mail-config.php; do
+          for source in api.php media.php chat-functions.php meet.php push.php google-config.php mail-config.php; do
             php -l "$source"
           done
           node <<'NODE'
@@ -61,7 +61,7 @@ jobs:
           mkdir -p dist/equipe
           cp index.html dist/index.html
           cp equipe/index.html dist/equipe/index.html
-          cp api.php chat-functions.php meet.php push.php google-config.php mail-config.php dist/
+          cp api.php media.php chat-functions.php meet.php push.php google-config.php mail-config.php dist/
           cp sw.js manifest.webmanifest icon-geb.svg icon.svg dist/
           test -s dist/index.html
           test -s dist/equipe/index.html
