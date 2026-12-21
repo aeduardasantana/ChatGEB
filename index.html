@@ -293,12 +293,20 @@ details.meetadmin #createMeet{font-size:13px;align-self:center}
  <form id="sendForm" class="composer"><label for="chatText">Sua mensagem</label><div class="sendline"><textarea id="chatText" maxlength="1500" placeholder="Escreva aqui o que você precisa…" required rows="2"></textarea><button id="sendButton" type="submit">Enviar</button></div><div id="sendMessage" role="status" aria-live="polite" class="small"></div></form>
 </section>
 <section id="profileView" class="profilebox" hidden><button id="backProfile" type="button" class="navbtn">← Voltar à conversa</button><div class="panel" style="margin-top:16px"><h2>Meu cadastro</h2><p id="profileEmail" class="small"></p><form id="profileForm" class="stack"><label class="field">Nome completo<input id="fullName" autocomplete="name" maxlength="120" required></label><div class="formgrid"><label class="field">DDI<input id="ddi" type="tel" value="+55" required></label><label class="field">DDD<input id="ddd" inputmode="numeric" required placeholder="62"></label><label class="field">WhatsApp<input id="number" type="tel" inputmode="tel" required></label></div><label class="field">Data de nascimento<input id="birthDate" type="date" required></label><label class="checkbox"><input id="birthdayOptIn" type="checkbox">Quero receber felicitações de aniversário quando o recurso estiver disponível.</label><button class="choice" type="submit">Salvar meus dados</button><p id="profileStatus" class="small" role="status" aria-live="polite"></p></form></div></section>
-<section id="adminView" hidden><div class="actions" style="margin-bottom:16px"><button id="backAdmin" type="button" class="navbtn">← Atendimento público</button></div><h1 style="font-size:30px">Caixa de atendimento</h1><p>Mensagens recebidas pelos canais do Grupo Eduarda Bispo. Somente contas autorizadas podem visualizar e responder.</p><div class="admin-filter"><label for="adminChannelFilter">Filtrar por área</label><select id="adminChannelFilter"><option value="">Todas as áreas</option><option value="saude">GEB Saúde</option><option value="educacao">GEB Educação</option><option value="empresarial">GEB Empresarial</option><option value="inclusao">GEB Inclusão</option><option value="tecnologia">GEB Tecnologia</option><option value="eduarda">Eduarda Bispo</option><option value="institucional">Atendimento geral — histórico anterior</option></select></div><div class="split"><div id="adminList" class="listbox"><p class="small">Carregando conversas…</p></div><div class="chat" style="min-height:520px"><div class="chathead"><div><h2 id="adminTitle" style="margin:0">Escolha uma conversa</h2><p id="adminIdentity" class="small" style="margin:5px 0 0"></p></div></div><details id="adminMeetBox" class="meetadmin" hidden>
+<section id="adminView" hidden><div class="actions" style="margin-bottom:16px"><button id="backAdmin" type="button" class="navbtn">← Atendimento público</button></div><h1 style="font-size:30px">Caixa de atendimento</h1><p>Mensagens recebidas pelos canais do Grupo Eduarda Bispo. Somente contas autorizadas podem visualizar e responder.</p><details id="meetConnection" class="meetadmin">
+ <summary>Conexão Google Meet <span id="meetConnectionBadge"></span></summary>
+ <p id="meetConnectionStatus" role="status"></p>
+ <div id="meetConfigFields" hidden>
+  <p>Ative a Google Meet API no Google Cloud e adicione esta URI aos redirecionamentos autorizados do cliente OAuth Web usado no login.</p>
+  <code>https://chatgeb.compassrosesystems.com.br/api.php</code><p>Cliente OAuth Web · <span id="meetClientId"></span></p>
+  <form id="meetConfigForm" class="stack"><label for="meetClientSecret">Segredo do cliente OAuth</label><input id="meetClientSecret" type="password" autocomplete="new-password" required><button type="submit">Salvar configuração</button></form>
+ </div>
+ <a id="connectMeet" href="./api.php?action=meet_connect" hidden>Autorizar Google Meet</a>
+ </details>
+ <div class="admin-filter"><label for="adminChannelFilter">Filtrar por área</label><select id="adminChannelFilter"><option value="">Todas as áreas</option><option value="saude">GEB Saúde</option><option value="educacao">GEB Educação</option><option value="empresarial">GEB Empresarial</option><option value="inclusao">GEB Inclusão</option><option value="tecnologia">GEB Tecnologia</option><option value="eduarda">Eduarda Bispo</option><option value="institucional">Atendimento geral — histórico anterior</option></select></div><div class="split"><div id="adminList" class="listbox"><p class="small">Carregando conversas…</p></div><div class="chat" style="min-height:520px"><div class="chathead"><div><h2 id="adminTitle" style="margin:0">Escolha uma conversa</h2><p id="adminIdentity" class="small" style="margin:5px 0 0"></p></div></div><details id="adminMeetBox" class="meetadmin" hidden>
   <summary><strong>Videochamada</strong> <span id="adminMeetBadge"></span></summary>
   <p id="adminMeetText" role="status" aria-live="polite"></p>
-  <label for="adminMeetUrl" id="adminMeetUrlLabel" hidden>Cole o link do Google Meet criado para esta conversa</label>
-  <input id="adminMeetUrl" type="url" inputmode="url" placeholder="https://meet.google.com/abc-defg-hij" autocomplete="off" hidden>
-  <div class="actions"><a id="createMeet" href="https://meet.google.com/new" target="_blank" rel="noopener noreferrer">Criar reunião no Google Meet</a><button id="inviteMeet" type="button" hidden>Enviar convite</button><button id="approveMeet" type="button" hidden>Aceitar e enviar link</button><button id="declineMeet" type="button" class="secondary" hidden>Não aceitar agora</button></div>
+  <div class="actions"><button id="inviteMeet" type="button" hidden>Gerar e enviar convite</button><button id="approveMeet" type="button" hidden>Aceitar e gerar link</button><button id="declineMeet" type="button" class="secondary" hidden>Não aceitar agora</button></div>
  </details>
  <div id="adminMessages" class="messages"><div class="empty">Selecione uma conversa para visualizar e responder.</div></div><form id="replyForm" class="composer"><label for="replyText">Sua resposta</label><div class="sendline"><textarea id="replyText" maxlength="1500" rows="2" placeholder="Responder ao visitante…" required disabled></textarea><button id="replyButton" type="submit" disabled>Responder</button></div><div id="replyStatus" role="status" aria-live="polite" class="small"></div></form></div></div></section>
 </main>
@@ -701,14 +709,36 @@ $('cancelMeet').addEventListener('click',async()=>{
  }catch(e){notice('sendMessage',e.message,true)}
  finally{button.disabled=false;}
 });
-let adminMeetDisplayKey='';
+let adminMeetDisplayKey='',meetConnected=false;
+async function loadMeetConnection(){
+ if(!state.isAdmin)return;
+ try{
+  const s=await api('meet_oauth_status');meetConnected=s.connected;
+  $('meetClientId').textContent=s.clientId||'Não configurado';
+  $('meetConnectionBadge').textContent=s.connected?'· Conectado':'· Configurar';
+  $('meetConnectionStatus').textContent=s.connected?'Conta Google conectada para gerar reuniões.':s.configured?'Autorize a conta Google para gerar reuniões.':'Configure o cliente OAuth para habilitar a geração automática.';
+  $('meetConfigFields').hidden=s.configured;$('connectMeet').hidden=!s.configured;
+  $('connectMeet').textContent=s.connected?'Reconectar conta Google':'Autorizar Google Meet';
+ }catch(e){$('meetConnectionStatus').textContent=e.message;}
+}
+const meetReturn=new URLSearchParams(location.search).get('meet');
+if(meetReturn){
+ const messages={conectado:'Conta Google conectada.',conta:'Use a mesma conta Google do administrador.',erro:'Não foi possível conectar. Confira a configuração OAuth.',configurar:'Configure o cliente OAuth primeiro.'};
+ if(messages[meetReturn]){$('meetConnectionStatus').textContent=messages[meetReturn];$('meetConnection').open=true;}
+ const url=new URL(location.href);url.searchParams.delete('meet');history.replaceState(null,'',url.pathname+url.search+url.hash);
+}
+$('meetConfigForm').addEventListener('submit',async event=>{
+ event.preventDefault();const input=$('meetClientSecret');
+ try{await api('meet_oauth_configure',{clientSecret:input.value});input.value='';await loadMeetConnection();}
+ catch(e){$('meetConnectionStatus').textContent=e.message;}
+});
 async function loadAdminMeetStatus(){
  if(!state.selectedThread)return;
  const thread=state.selectedThread;
  const result=await api('admin_meet_status',{thread});
  if(thread!==state.selectedThread)return;
  const meet=result.meet||{status:'none'};
- const box=$('adminMeetBox'),status=$('adminMeetText'),field=$('adminMeetUrl');
+ const box=$('adminMeetBox'),status=$('adminMeetText');
  const waiting=meet.status==='requested';
  const displayKey=thread+'|'+meet.status;
  if(displayKey!==adminMeetDisplayKey){
@@ -717,30 +747,30 @@ async function loadAdminMeetStatus(){
  $('adminMeetBadge').textContent=waiting?'Solicitada':meet.status==='accepted'?'Convite enviado':'';
  box.classList.toggle('meet-waiting',waiting);
  box.hidden=false;
- field.hidden=false;$('adminMeetUrlLabel').hidden=false;
+
  $('inviteMeet').hidden=waiting;
- $('createMeet').hidden=false;
- if(meet.status==='none')status.textContent='Crie uma reunião e envie o link ao contato, se ele concordar com a videochamada.';
+
+ if(meet.status==='none')status.textContent='Gere um link exclusivo e envie o convite ao contato.';
  $('approveMeet').hidden=!waiting;$('declineMeet').hidden=!waiting;
- if(waiting)status.textContent='Este contato solicitou uma videochamada. Crie uma reunião no Google Meet e cole o link. Ele será enviado apenas após o aceite.';
+ if(waiting)status.textContent='Este contato solicitou uma videochamada. Ao aceitar, o link será criado e enviado automaticamente.';
  else if(meet.status==='accepted')status.textContent='Videochamada aceita e link compartilhado: '+meet.url;
  else if(meet.status==='declined')status.textContent='Solicitação não aceita.';
  else if(meet.status==='cancelled')status.textContent='Solicitação cancelada pelo visitante.';
 }
 async function respondMeet(decision){
  if(!state.selectedThread)return;
+ if(decision!=='decline'&&!meetConnected){
+  $('meetConnection').open=true;await loadMeetConnection();$('meetConnection').scrollIntoView({block:'nearest'});
+  notice('replyStatus','Autorize o Google Meet nas configurações da equipe.');return;
+ }
  const button=decision==='invite'?$('inviteMeet'):decision==='accept'?$('approveMeet'):$('declineMeet');
  button.disabled=true;
  try{
-  const result=await api('admin_meet_reply',{
-   thread:state.selectedThread,decision,
-   meetUrl:decision!=='decline'?$('adminMeetUrl').value.trim():''
-  });
-  notice('replyStatus',result.meet.status==='accepted'?'Link aprovado e enviado ao contato.':'Solicitação respondida.');
-  $('adminMeetUrl').value='';
-  await loadAdminMeetStatus();await loadThreads();
- }catch(e){notice('replyStatus',e.message,true)}
- finally{button.disabled=false}
+  await api('admin_meet_reply',{thread:state.selectedThread,decision});
+  notice('replyStatus',decision==='decline'?'Solicitação respondida.':'Convite enviado automaticamente.');
+  await loadAdminMeetStatus();await loadAdminMessages();await loadThreads();
+ }catch(e){notice('replyStatus',e.message,true);if(decision!=='decline'){meetConnected=false;await loadMeetConnection();}}
+ finally{button.disabled=false;}
 }
 $('inviteMeet').addEventListener('click',()=>respondMeet('invite'));
 $('approveMeet').addEventListener('click',()=>respondMeet('accept'));
@@ -1037,7 +1067,7 @@ async function loadAdminMessages(){if(!state.selectedThread)return;const r=await
 async function openStaff(){
  if(!state.isAdmin||!staffMode)return;
  $('adminUnread').hidden=true;$('showAdmin').classList.remove('has-unread');
- view('adminView');setScreenHash('equipe');
+ view('adminView');setScreenHash('equipe');loadMeetConnection();
  try{await loadThreads();}catch(e){$('adminList').textContent=e.message;}
 }
 $('showAdmin').addEventListener('click',openStaff);
