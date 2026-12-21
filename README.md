@@ -25,3 +25,18 @@ Aplicação de atendimento multicanal do GEB, independente do AgenZap.
 `manifest.webmanifest`, `sw.js`, `icon-geb.svg` — instalação e notificações
 
 Os módulos do Google Apps Script são um laboratório separado, **não** fazem parte do deploy deste repositório.
+
+## Registro da primeira implantação independente
+
+- Commit do código migrado: `a220b0a18153c6e7c5cf231b0599a9b34b40680b`.
+- [GitHub Actions — publicação FTP concluída](https://github.com/aeduardasantana/ChatGEB/actions/runs/50901808958).
+- O código publicado é servido diretamente da raiz do novo subdomínio, não de `/chatgeb/`:
+  - `https://chatgeb.compassrosesystems.com.br/`
+  - `https://chatgeb.compassrosesystems.com.br/equipe/`
+  - `https://chatgeb.compassrosesystems.com.br/?canal=educacao`, `?canal=saude` etc.
+- Os caminhos de cookies foram alterados de `/chatgeb/` para `/`.
+- O caminho físico do banco privado foi alterado de `dirname(__DIR__,3)` para `dirname(__DIR__,2)`. Se o novo diretório indicado no painel Locaweb for `public_html/chatgeb/` da mesma conta, ambos apontam para `.chatgeb-private/` **fora de public_html**, preservando os dados. Confirmar antes de encerrar a versão legada.
+- O service worker deixou de procurar a rota `/chatgeb/` e agora reconhece seu próprio escopo.
+- **Ainda não homologado via navegador:** resolução do DNS e HTTPS do subdomínio, PHP/SQLite em produção, login Google, acesso aos históricos de visitantes anônimos e notificações.
+- **Ação administrativa necessária:** concluir a associação do subdomínio na Locaweb e incluir `https://chatgeb.compassrosesystems.com.br` nas origens JavaScript autorizadas do Client ID já cadastrado no Google Cloud.
+- Não alterar o AgenZap nem retirar a cópia antiga antes dessas verificações.
