@@ -290,11 +290,14 @@ try {
     geb_push_setup($pdo);
     require_once __DIR__ . '/meet.php';
     geb_meet_setup($pdo);
+    require_once __DIR__ . '/media.php';
+    media_setup($pdo);
     $vapidPublicKey='';
     try { $vapidPublicKey=geb_push_key($dir)['public']; } catch(Throwable $e) { error_log('ChatGEB Web Push indisponível: '.get_class($e)); }
     if (empty($_SESSION['google_nonce'])) $_SESSION['google_nonce']=bin2hex(random_bytes(24));
     $method=$_SERVER['REQUEST_METHOD'] ?? 'GET';
     if($method==='GET'){
+        if(($_GET['action']??'')==='attachment') media_download($pdo,$dir,(string)($_GET['id']??''));
         if(($_GET['action']??'')==='notification_info'){
             response(['ok'=>true]+chat_notification_channel($pdo,($_GET['role']??'')==='admin'));
         }
@@ -302,6 +305,10 @@ try {
         response(['ok'=>true,'googleClientId'=>chat_google_id(),'googleNonce'=>$_SESSION['google_nonce'], 'vapidPublicKey'=>$vapidPublicKey, 'csrf'=>csrf_token(),'account'=>session_user($pdo),'isAdmin'=>chat_is_admin(session_user($pdo))]);
     }
     if($method!=='POST')fail('Método não permitido.',405);
+    if (str_starts_with(strtolower((string)($_SERVER['CONTENT_TYPE']??'')),'multipart/form-data')) {
+        check_csrf([]);
+        media_upload($pdo,$dir,$key);
+    }
     $input=body();
     check_csrf($input);
     switch($input['action']??'') {
