@@ -97,7 +97,7 @@ function geb_meet_admin_reply(PDO $db,array $input,string $privateDir): never {
   $thread=(string)($input['thread']??'');
   $decision=(string)($input['decision']??'');
   if(!preg_match('/^[a-f0-9]{32}$/D',$thread)||
-     !in_array($decision,['accept','decline'],true))fail('Resposta de videochamada inválida.');
+     !in_array($decision,['accept','decline','invite'],true))fail('Resposta de videochamada inválida.');
   $q=$db->prepare('SELECT owner_type,owner_key FROM chat_threads WHERE id=?');
   $q->execute([$thread]);
   $owner=$q->fetch(PDO::FETCH_ASSOC);
@@ -109,12 +109,19 @@ function geb_meet_admin_reply(PDO $db,array $input,string $privateDir): never {
     $url=geb_meet_valid_link($input['meetUrl']??'');
     if($url==='')fail('Cole um link válido do Google Meet, como https://meet.google.com/abc-defg-hij.');
   }
-  $status=$decision==='accept'?'accepted':'declined';
+  $status=$decision==='decline'?'declined':'accepted';
   $now=time();
-  $q=$db->prepare('UPDATE chat_meet_requests SET status=?,meet_url=?,responded_at=?,updated_at=?
-                   WHERE thread_id=? AND status="requested"');
-  $q->execute([$status,$url,$now,$now,$thread]);
-  if($q->rowCount()!==1)fail('A solicitação já foi respondida.',409);
+  if ($decision==='invite') {
+    $q=$db->prepare('INSERT INTO chat_meet_requests(thread_id,status,meet_url,requested_at,responded_at,updated_at)
+      VALUES(?,?,?,?,?,?) ON CONFLICT(thread_id) DO UPDATE SET status=excluded.status,meet_url=excluded.meet_url,
+      requested_at=excluded.requested_at,responded_at=excluded.responded_at,updated_at=excluded.updated_at');
+    $q->execute([$thread,$status,$url,$now,$now,$now]);
+  } else {
+    $q=$db->prepare('UPDATE chat_meet_requests SET status=?,meet_url=?,responded_at=?,updated_at=?
+                     WHERE thread_id=? AND status="requested"');
+    $q->execute([$status,$url,$now,$now,$thread]);
+    if($q->rowCount()!==1)fail('A solicitação já foi respondida.',409);
+  }
   $db->prepare('UPDATE chat_threads SET updated_at=? WHERE id=?')->execute([$now,$thread]);
   geb_push_notify($db,$privateDir,'chat',(string)$owner['owner_type'],(string)$owner['owner_key']);
   response(['ok'=>true,'meet'=>geb_meet_public(geb_meet_row($db,$thread))]);
