@@ -40,3 +40,16 @@ Os módulos do Google Apps Script são um laboratório separado, **não** fazem 
 - **Ainda não homologado via navegador:** resolução do DNS e HTTPS do subdomínio, PHP/SQLite em produção, login Google, acesso aos históricos de visitantes anônimos e notificações.
 - **Ação administrativa necessária:** concluir a associação do subdomínio na Locaweb e incluir `https://chatgeb.compassrosesystems.com.br` nas origens JavaScript autorizadas do Client ID já cadastrado no Google Cloud.
 - Não alterar o AgenZap nem retirar a cópia antiga antes dessas verificações.
+
+
+## Google Meet automático
+
+Na caixa da equipe, abra **Conexão Google Meet**. A geração usa a conta Google do administrador autorizado, com consentimento OAuth específico para criar espaços de reunião.
+
+1. No projeto Google Cloud do cliente OAuth Web usado no login, habilite a Google Meet API.
+2. Adicione `https://chatgeb.compassrosesystems.com.br/api.php` aos URIs de redirecionamento autorizados do mesmo cliente.
+3. Na seção Conexão Google Meet, informe o segredo desse cliente e salve. O segredo e os tokens são criptografados no SQLite privado da hospedagem.
+4. Clique em Autorizar Google Meet e selecione a mesma conta Google usada no ChatGEB.
+5. Na conversa, aceite a solicitação ou gere o convite. O link exclusivo é enviado ao histórico.
+
+Configure a tela de consentimento OAuth para os usuários autorizados. Aplicativos externos em modo de teste podem ter tokens de atualização de curta duração. Nunca publique o segredo no GitHub.
