@@ -290,6 +290,8 @@ try {
     geb_push_setup($pdo);
     require_once __DIR__ . '/meet.php';
     geb_meet_setup($pdo);
+    require_once __DIR__ . '/meet-oauth.php';
+    mo_setup($pdo);
     require_once __DIR__ . '/media.php';
     media_setup($pdo);
     $vapidPublicKey='';
@@ -297,6 +299,8 @@ try {
     if (empty($_SESSION['google_nonce'])) $_SESSION['google_nonce']=bin2hex(random_bytes(24));
     $method=$_SERVER['REQUEST_METHOD'] ?? 'GET';
     if($method==='GET'){
+        if(($_GET['action']??'')==='meet_connect') mo_connect($pdo,$key);
+        if(isset($_GET['state']) && (isset($_GET['code']) || isset($_GET['error']))) mo_callback($pdo,$key);
         if(($_GET['action']??'')==='attachment') media_download($pdo,$dir,(string)($_GET['id']??''));
         if(($_GET['action']??'')==='notification_info'){
             response(['ok'=>true]+chat_notification_channel($pdo,($_GET['role']??'')==='admin'));
@@ -322,8 +326,10 @@ try {
       case 'meet_status': geb_meet_status($pdo,$input);
       case 'meet_request': geb_meet_request($pdo,$input,$dir);
       case 'meet_cancel': geb_meet_cancel($pdo,$input,$dir);
+      case 'meet_oauth_status': mo_status($pdo,$key);
+      case 'meet_oauth_configure': mo_configure($pdo,$key,$input);
       case 'admin_meet_status': geb_meet_admin_status($pdo,$input);
-      case 'admin_meet_reply': geb_meet_admin_reply($pdo,$input,$dir);
+      case 'admin_meet_reply': geb_meet_admin_reply($pdo,$input,$dir,$key);
       case 'push_subscribe': geb_push_register($pdo,$input);
       case 'push_unsubscribe': geb_push_unregister($pdo,$input);
       case 'admin_threads': chat_admin_threads($pdo,$input);
