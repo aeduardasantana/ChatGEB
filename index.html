@@ -174,12 +174,21 @@ button:focus-visible,textarea:focus-visible,input:focus-visible,a:focus-visible{
  #chooseArea{border-width:2px}
  .articles-footer{padding:12px 14px}
 }
+
+.alert-settings{position:relative;font-size:12px;color:#625d55}
+.alert-settings summary{cursor:pointer;list-style:none;padding:5px 8px;border-radius:7px;white-space:nowrap}
+.alert-settings summary::-webkit-details-marker{display:none}
+.alert-settings summary:focus-visible{outline:2px solid #986e1e}
+.alert-settings[open] summary{background:#e9e2d5}
+.alert-settings-panel{position:absolute;right:0;top:100%;z-index:20;display:flex;flex-direction:column;gap:6px;padding:9px;background:#fffdf8;border:1px solid #e5dfd6;border-radius:9px;box-shadow:0 5px 16px #20252b18;min-width:145px}
+#notificationHelp:empty{display:none}
+@media(max-width:620px){.notification-actions:has(.alert-settings:not([hidden])){width:auto;justify-content:flex-end}.topbar:has(.alert-settings:not([hidden])) .top-note{display:none}}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Ir para o conteúdo</a>
 <div class="shell">
-<header class="topbar"><a class="brand" href="./" aria-label="Ir para a página inicial do ChatGEB"><img class="brand-icon" src="./icon-geb.svg" width="40" height="40" alt="" decoding="async"> ChatGEB</a><div class="notification-actions"><span class="top-note">Atendimento digital do Grupo Eduarda Bispo</span><button id="notificationToggle" type="button" class="navbtn" aria-describedby="notificationHelp">Ativar avisos e som</button><button id="previewAlert" type="button" class="sound-preview" title="Ouvir assinatura sonora original do ChatGEB">Ouvir toque</button><button id="installChat" type="button" class="navbtn" hidden>Instalar ChatGEB</button></div></header>
+<header class="topbar"><a class="brand" href="./" aria-label="Ir para a página inicial do ChatGEB"><img class="brand-icon" src="./icon-geb.svg" width="40" height="40" alt="" decoding="async"> ChatGEB</a><div class="notification-actions"><span class="top-note">Atendimento digital do Grupo Eduarda Bispo</span><span id="alertControlsHome" hidden></span><button id="notificationToggle" type="button" class="navbtn" aria-describedby="notificationHelp">Ativar avisos e som</button><button id="previewAlert" type="button" class="sound-preview" title="Ouvir assinatura sonora original do ChatGEB">Ouvir toque</button><details id="alertSettings" class="alert-settings" hidden><summary aria-label="Configurações de notificações">Avisos ▾</summary><div id="alertSettingsPanel" class="alert-settings-panel"></div></details><button id="installChat" type="button" class="navbtn" hidden>Instalar ChatGEB</button></div></header>
 <div id="notificationBanner" class="notify-banner" role="status" aria-live="polite" hidden><span id="notificationBannerText">Você recebeu uma nova mensagem.</span><button id="dismissNotification" type="button">Entendi</button></div>
 <p id="notificationHelp" class="small" role="status" aria-live="polite" style="max-width:1100px;margin:0 auto;padding:0 18px"></p>
 <main id="main">
@@ -333,9 +342,26 @@ function playAlertSound(forcePreview=false){
 $('previewAlert').addEventListener('click',()=>{
  unlockSound();
  playAlertSound(true);
- notice('notificationHelp','Este é o toque exclusivo do ChatGEB. Para receber avisos, ative as notificações.');
+ if(!state.notificationsEnabled) alertHelp('Ouça o toque antes de ativar os avisos.');
 });
+let alertHelpTimer;
+function alertHelp(message){
+ notice('notificationHelp',message);
+ clearTimeout(alertHelpTimer);
+ alertHelpTimer=setTimeout(()=>notice('notificationHelp',''),6000);
+}
 function setAlertButton(){
+ const settings=$('alertSettings'), panel=$('alertSettingsPanel'), home=$('alertControlsHome');
+ const toggle=$('notificationToggle'), preview=$('previewAlert');
+ if(state.notificationsEnabled){
+   panel.append(toggle,preview);
+   settings.hidden=false;
+ }else{
+   home.after(toggle,preview);
+   settings.open=false;
+   settings.hidden=true;
+ }
+
  $('notificationToggle').textContent=state.notificationsEnabled?'Desativar avisos':'Ativar avisos e som';
  $('notificationToggle').setAttribute('aria-pressed',state.notificationsEnabled?'true':'false');
 }
@@ -391,7 +417,7 @@ async function disableNotifications(){
       await sub.unsubscribe();
    }
  }catch(_){}
- notice('notificationHelp','Avisos e som desativados neste dispositivo.');
+ alertHelp('Avisos e som desativados neste dispositivo.');
 }
 $('notificationToggle').addEventListener('click',async()=>{
  if(state.notificationsEnabled){await disableNotifications();return;}
@@ -403,17 +429,16 @@ $('notificationToggle').addEventListener('click',async()=>{
  if(perm==='granted'){
    try{
      const push=await pushSubscribe();
-     notice('notificationHelp',push?
-       'Avisos e som ativados. Você também poderá receber notificações com o chat fechado, se o aparelho permitir.':
-       'Som ativado enquanto a página estiver aberta. Avisos com o chat fechado não estão disponíveis neste navegador.');
+     if(!push) alertHelp('Som ativado. Avisos com o chat fechado não estão disponíveis neste navegador.');
+     else notice('notificationHelp','');
    }catch(e){
      state.pushSubscribed=false;
-     notice('notificationHelp','Som ativado no chat. Não foi possível ativar os avisos com o aplicativo fechado.');
+     alertHelp('Som ativado no chat. Não foi possível ativar os avisos com o aplicativo fechado.');
    }
  }else if(perm==='denied'){
-   notice('notificationHelp','Som ativado no chat. O navegador bloqueou notificações; libere-as nas permissões do site se desejar.');
+   alertHelp('Som ativado no chat. O navegador bloqueou notificações; libere-as nas permissões do site se desejar.');
  }else{
-   notice('notificationHelp','Som ativado enquanto a página estiver aberta. Notificações externas dependem do navegador.');
+   alertHelp('Som ativado enquanto a página estiver aberta. Notificações externas dependem do navegador.');
  }
  playAlertSound();
 });
@@ -447,7 +472,7 @@ async function restoreNotifications(){
  if(state.notificationsEnabled && 'Notification' in window && Notification.permission==='granted'){
    try{await pushSubscribe()}catch(_){state.pushSubscribed=false}
  }else if(state.notificationsEnabled && 'Notification' in window && Notification.permission==='denied'){
-   notice('notificationHelp','Notificações do aparelho bloqueadas neste navegador. Os avisos dentro do ChatGEB continuam disponíveis; para ouvir o toque, ative o som.');
+   alertHelp('Notificações do aparelho bloqueadas. Verifique as permissões do navegador.');
  }
  setAlertButton();
 }
