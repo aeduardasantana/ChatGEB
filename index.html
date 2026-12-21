@@ -329,8 +329,27 @@ function setAccount(account,isAdmin){
  $('guestPanel').hidden=true;
 }
 
+
 const STICKERS=['👏','❤️','😊','🙏','👍','🎉','🌻','🤝'];
+const ART=[
+ {name:'Obrigada',color:'#f6d9a5',ink:'#66401b',shape:'<path d="M17 25 Q35 8 53 25 T89 25 V43 Q53 57 17 43Z" fill="#dca65c"/><path d="M30 33 Q53 46 76 33" fill="none" stroke="#66401b" stroke-width="2"/>'},
+ {name:'Com carinho',color:'#f7d8e1',ink:'#85364c',shape:'<path d="M53 45 C15 24 32 10 45 20 L53 26 61 20 C78 10 91 26 53 45Z" fill="#cf5778"/>'},
+ {name:'Entendido',color:'#d6e8dc',ink:'#24583b',shape:'<circle cx="53" cy="29" r="15" fill="#68a77b"/><path d="M44 29 L51 35 64 22" fill="none" stroke="white" stroke-width="4" stroke-linecap="round"/>'},
+ {name:'Vamos conversar',color:'#d9e6f7',ink:'#264b78',shape:'<path d="M29 16 H67 Q79 16 79 27 V33 Q79 41 64 41 H49 L39 48 V41 Q29 41 29 32Z" fill="#678fc7"/><circle cx="43" cy="28" r="2.5" fill="white"/><circle cx="54" cy="28" r="2.5" fill="white"/><circle cx="65" cy="28" r="2.5" fill="white"/>'},
+ {name:'Parabéns',color:'#e9ddf4',ink:'#624187',shape:'<path d="M53 12 L59 24 75 26 63 35 66 46 53 39 40 46 43 35 31 26 47 24Z" fill="#9868bf"/>'},
+ {name:'Bom dia',color:'#f8e7bd',ink:'#70511c',shape:'<circle cx="53" cy="29" r="12" fill="#e9a83b"/><path d="M53 10 V15 M53 43 V48 M34 29 H39 M67 29 H73 M39 15 L43 19 M64 40 L68 44 M39 43 L43 39 M64 18 L69 13" stroke="#d59125" stroke-width="3" stroke-linecap="round"/>'}
+];
+function artSticker(index){
+ const art=ART[index];if(!art)return document.createTextNode('');
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ svg.setAttribute('viewBox','0 0 106 72');svg.setAttribute('width','106');svg.setAttribute('height','72');
+ svg.setAttribute('role','img');svg.setAttribute('aria-label',art.name);
+ svg.innerHTML='<rect x="2" y="2" width="102" height="68" rx="17" fill="'+art.color+'"/>'+art.shape+'<text x="53" y="61" text-anchor="middle" font-size="10" font-weight="bold" fill="'+art.ink+'">'+art.name+'</text>';
+ return svg;
+}
 function appendMessageText(el,body){
+ const art=body.match(/^\[\[art:(\d+)\]\]$/);
+ if(art && ART[Number(art[1])]){el.append(artSticker(Number(art[1])));return;}
  const sticker=body.match(/^\[\[sticker:(\d+)\]\]$/);
  if(sticker && STICKERS[Number(sticker[1])]){
   const icon=document.createElement('span');icon.className='sticker-message';icon.textContent=STICKERS[Number(sticker[1])];icon.setAttribute('aria-label','Figurinha '+icon.textContent);el.append(icon);return;
@@ -374,7 +393,7 @@ function renderMessages(target,messages,mineSender){
    if(a.credit){const credit=document.createElement('small');appendMessageText(credit,a.credit);b.append(credit);}
   }else{
    const t=document.createElement('span');appendMessageText(t,m.body);b.append(t);
-   if('speechSynthesis' in window && !m.body.startsWith('[[sticker:')){
+   if('speechSynthesis' in window && !m.body.startsWith('[[sticker:') && !m.body.startsWith('[[art:')){
     const read=document.createElement('button');read.type='button';read.className='read-message';read.textContent='🔊 Ouvir texto';read.addEventListener('click',()=>speakMessage(m.body));b.append(read);
    }
   }
@@ -1053,27 +1072,33 @@ function setupMediaComposer(formId,textId,role){
  });
  button('Figurinhas',()=>{
   if(!togglePanel())return;
-  STICKERS.forEach((icon,i)=>button(icon,async()=>{
-   if(!allowed())return;
-   try{
-    const result=role==='admin'?await api('admin_reply',{thread:state.selectedThread,message:'[[sticker:'+i+']]'}):
-       await api('chat_send',{channel:state.channel,message:'[[sticker:'+i+']]' });
-    renderMessages(role==='admin'?'adminMessages':'messages',result.messages,role==='admin'?'operator':'visitor');panel.hidden=true;
-   }catch(e){status.textContent=e.message;}
-  },panel));
+  ART.forEach((art,i)=>{
+   const b=button('',async()=>{
+    if(!allowed())return;
+    try{
+     const result=role==='admin'?await api('admin_reply',{thread:state.selectedThread,message:'[[art:'+i+']]'}):
+        await api('chat_send',{channel:state.channel,message:'[[art:'+i+']]' });
+     renderMessages(role==='admin'?'adminMessages':'messages',result.messages,role==='admin'?'operator':'visitor');panel.hidden=true;
+    }catch(e){status.textContent=e.message;}
+   },panel);
+   b.setAttribute('aria-label',art.name);b.append(artSticker(i));
+  });
  });
+
  button('Buscar imagens',()=>{
   if(!togglePanel())return;
-  const label=document.createElement('p');label.textContent='Buscar no Wikimedia Commons. Confira a licença e o crédito antes de enviar.';panel.append(label);
-  const query=document.createElement('input');query.placeholder='Ex.: flores';query.setAttribute('aria-label','Buscar imagens no Wikimedia Commons');panel.append(query);
-  const results=document.createElement('div');results.className='commons-results';
-  button('Pesquisar',async()=>{
-   if(!query.value.trim())return;
-   results.textContent='Buscando…';
+  const label=document.createElement('p');label.textContent='Busque um tema e escolha o significado para encontrar imagens relacionadas.';panel.append(label);
+  const query=document.createElement('input');query.placeholder='Ex.: flores';query.setAttribute('aria-label','Palavra-chave da imagem');panel.append(query);
+  const concepts=document.createElement('div');panel.append(concepts);
+  const results=document.createElement('div');results.className='commons-results';panel.append(results);
+  let request=0;
+  async function showImages(search,version){
+   results.textContent='Buscando imagens…';
    try{
-    const params=new URLSearchParams({action:'query',generator:'search',gsrsearch:query.value.trim()+' filetype:bitmap',gsrnamespace:'6',gsrlimit:'12',prop:'imageinfo',iiprop:'url|extmetadata',iiurlwidth:'640',format:'json',origin:'*'});
+    const params=new URLSearchParams({action:'query',generator:'search',gsrsearch:search,gsrnamespace:'6',gsrlimit:'30',prop:'imageinfo',iiprop:'url|extmetadata',iiurlwidth:'640',format:'json',origin:'*'});
     const res=await fetch('https://commons.wikimedia.org/w/api.php?'+params);if(!res.ok)throw new Error();
-    const data=await res.json();results.replaceChildren();let count=0;
+    const data=await res.json();if(version!==request)return;
+    results.replaceChildren();let count=0;
     for(const page of Object.values(data.query?.pages||{})){
      const info=page.imageinfo?.[0],meta=info?.extmetadata||{};
      const license=meta.LicenseShortName?.value||'';
@@ -1097,10 +1122,40 @@ function setupMediaComposer(formId,textId,role){
      results.append(item);count++;
     }
     if(!count)results.textContent='Nenhuma imagem com licença compatível encontrada.';
-   }catch(_){results.textContent='Busca indisponível. Tente novamente.';}
-  },panel);
-  panel.append(results);
+
+   }catch(_){if(version===request)results.textContent='Busca indisponível. Tente novamente.';}
+  }
+  async function search(){
+   const term=query.value.trim();if(!term)return;
+   const version=++request;concepts.textContent='Consultando temas…';results.replaceChildren();
+   try{
+    const params=new URLSearchParams({action:'wbsearchentities',search:term,language:'pt',uselang:'pt',type:'item',limit:'6',format:'json',origin:'*'});
+    const res=await fetch('https://www.wikidata.org/w/api.php?'+params);if(!res.ok)throw new Error();
+    const data=await res.json();if(version!==request)return;
+    concepts.replaceChildren();
+    const matches=(data.search||[]).filter(x=>/^Q\d+$/.test(x.id));
+    if(matches.length){
+     const hint=document.createElement('p');hint.textContent='Escolha o tema desejado';concepts.append(hint);
+     for(const match of matches){
+      button(match.label+(match.description?' · '+match.description:''),()=>{
+       showImages('haswbstatement:P180='+match.id,++request);
+      },concepts);
+     }
+    }else concepts.textContent='Nenhum tema encontrado. Tente uma palavra mais específica.';
+    button('Buscar pelo título exato',()=>{
+     const safe=term.replace(/["\\]/g,'');
+     showImages('intitle:"'+safe+'" filetype:bitmap',++request);
+    },concepts);
+   }catch(_){
+    if(version!==request)return;
+    concepts.textContent='Não foi possível consultar os temas.';
+    button('Buscar pelo título',()=>showImages('intitle:"'+term.replace(/["\\]/g,'')+'" filetype:bitmap',++request),concepts);
+   }
+  }
+  button('Pesquisar',search,panel);
+  query.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();search();}});
  });
+
 }
 setupMediaComposer('sendForm','chatText','chat');
 setupMediaComposer('replyForm','replyText','admin');
