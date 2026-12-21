@@ -226,6 +226,9 @@ body:has(.top-exit:not([hidden])) .topbar{padding-right:64px}
 .topbar .privacy-mini:hover{text-decoration:underline}
 #privacyNotice{max-width:1100px;margin:6px auto;padding:8px 14px;border:1px solid #e4dacb;border-radius:8px}
 @media(max-width:620px){.topbar .notification-actions{gap:3px}.topbar .privacy-mini{padding:4px;font-size:11px}}
+
+.message-day{align-self:center;font-size:11px;color:#625d55;background:#ede7dc;border-radius:12px;padding:3px 10px;margin:5px 0}
+.message-time,.thread-time{font-size:11px;color:#625d55;display:block;margin-top:4px}
 </style>
 </head>
 <body>
@@ -288,7 +291,7 @@ body:has(.top-exit:not([hidden])) .topbar{padding-right:64px}
   <p id="adminMeetText" role="status" aria-live="polite"></p>
   <label for="adminMeetUrl" id="adminMeetUrlLabel" hidden>Cole o link do Google Meet criado para esta conversa</label>
   <input id="adminMeetUrl" type="url" inputmode="url" placeholder="https://meet.google.com/abc-defg-hij" autocomplete="off" hidden>
-  <div class="actions"><button id="approveMeet" type="button" hidden>Aceitar e enviar link</button><button id="declineMeet" type="button" class="secondary" hidden>Não aceitar agora</button></div>
+  <div class="actions"><a id="createMeet" href="https://meet.google.com/new" target="_blank" rel="noopener noreferrer">Criar reunião no Google Meet</a><button id="inviteMeet" type="button" hidden>Enviar convite</button><button id="approveMeet" type="button" hidden>Aceitar e enviar link</button><button id="declineMeet" type="button" class="secondary" hidden>Não aceitar agora</button></div>
  </section>
  <div id="adminMessages" class="messages"><div class="empty">Selecione uma conversa para visualizar e responder.</div></div><form id="replyForm" class="composer"><label for="replyText">Sua resposta</label><div class="sendline"><textarea id="replyText" maxlength="1500" rows="2" placeholder="Responder ao visitante…" required disabled></textarea><button id="replyButton" type="submit" disabled>Responder</button></div><div id="replyStatus" role="status" aria-live="polite" class="small"></div></form></div></div></section>
 </main>
@@ -381,7 +384,15 @@ function renderMessages(target,messages,mineSender){
  if(target==='messages')state.lastMessages=signature;else state.lastAdminMessages=signature;
  el.replaceChildren();
  if(!messages.length){const info=document.createElement('div');info.className='empty';info.textContent='Ainda não há mensagens. Escreva abaixo para começar.';el.append(info);return;}
+ let lastDay='';
+ const dayFormat=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric'});
+ const timeFormat=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'});
  for(const m of messages){
+  const date=new Date(Number(m.time)*1000);
+  if(m.time&&!Number.isNaN(date.getTime())){
+   const day=dayFormat.format(date);
+   if(day!==lastDay){const divider=document.createElement('div');divider.className='message-day';divider.textContent=day;el.append(divider);lastDay=day;}
+  }
   const b=document.createElement('div');b.className='bubble'+(m.sender===mineSender?' mine':'')+(m.sender==='system'?' system':'');
   const by=document.createElement('span');by.className='by';
   const person=target==='adminMessages'?(state.selectedContactName||'Anônimo'):state.account?(state.account.fullName||state.account.email||'Você'):(state.guest?.name||'Anônimo');
@@ -402,6 +413,10 @@ function renderMessages(target,messages,mineSender){
    if('speechSynthesis' in window && !m.body.startsWith('[[sticker:') && !m.body.startsWith('[[art:')){
     const read=document.createElement('button');read.type='button';read.className='read-message';read.textContent='🔊 Ouvir texto';read.addEventListener('click',()=>speakMessage(m.body));b.append(read);
    }
+  }
+  if(m.time&&!Number.isNaN(date.getTime())){
+   const stamp=document.createElement('time');stamp.className='message-time';stamp.dateTime=date.toISOString();
+   stamp.textContent=timeFormat.format(date)+' · horário de Brasília';b.append(stamp);
   }
   el.append(b);
  }
@@ -480,8 +495,8 @@ function setAlertButton(){
  $('notificationToggle').setAttribute('aria-pressed',state.notificationsEnabled?'true':'false');
 }
 let notificationTarget=null;
-function toastNewMessage(text,channel=state.channel,staff=false){
- notificationTarget=Object.hasOwn(CHANNELS,channel)?{channel,staff}:null;
+function toastNewMessage(text,channel=state.channel,staff=false,thread=''){
+ notificationTarget=Object.hasOwn(CHANNELS,channel)?{channel,staff,thread}:null;
  $('openNotificationArea').hidden=!notificationTarget;
  if(notificationTarget)text=CHANNELS[channel]+' · '+text;
  $('notificationBannerText').textContent=text;
@@ -502,12 +517,20 @@ function toastNewMessage(text,channel=state.channel,staff=false){
     })).catch(()=>{});
  }
 }
+function clearNoticeFor(channel,thread=''){
+ if(!notificationTarget)return;
+ if(notificationTarget.staff ? (!thread||notificationTarget.thread!==thread) : notificationTarget.channel!==channel)return;
+ notificationTarget=null;$('notificationBanner').hidden=true;
+ $('notificationBanner').classList.remove('alert-flash');document.title='ChatGEB | Atendimento GEB';
+ $('adminUnread').hidden=true;$('showAdmin').classList.remove('has-unread');
+}
 $('openNotificationArea').addEventListener('click',async()=>{
  const target=notificationTarget;if(!target)return;
  $('notificationBanner').hidden=true;
  if(target.staff&&state.isAdmin){
    state.adminFilter=target.channel;$('adminChannelFilter').value=target.channel;
    await openStaff();await loadThreads();
+   if(target.thread){const button=[...$('adminList').querySelectorAll('button[data-thread]')].find(b=>b.dataset.thread===target.thread);button?.click();}
  }else if(!target.staff){selectChannel(target.channel,'notification');await enterChat(!signed());}
 });
 $('dismissNotification').addEventListener('click',()=>{
@@ -636,8 +659,8 @@ async function loadMeet(){
  const signature=meet.status+'|'+(meet.updatedAt||0);
  const previous=state.meetSeen[channel];
  if(previous&&previous!==signature){
-  if(meet.status==='accepted')toastNewMessage('Sua videochamada foi aceita. O link do Google Meet está disponível.');
-  else if(meet.status==='declined')toastNewMessage('A equipe respondeu à sua solicitação de videochamada.');
+  if(meet.status==='accepted' && state.view!=='chatView')toastNewMessage('Sua videochamada foi aceita. O link do Google Meet está disponível.');
+  else if(meet.status==='declined' && state.view!=='chatView')toastNewMessage('A equipe respondeu à sua solicitação de videochamada.');
  }
  state.meetSeen[channel]=signature;
  showMeetStatus(meet);
@@ -671,8 +694,11 @@ async function loadAdminMeetStatus(){
  const meet=result.meet||{status:'none'};
  const box=$('adminMeetBox'),status=$('adminMeetText'),field=$('adminMeetUrl');
  const waiting=meet.status==='requested';
- box.hidden=meet.status==='none';
- field.hidden=!waiting;$('adminMeetUrlLabel').hidden=!waiting;
+ box.hidden=false;
+ field.hidden=false;$('adminMeetUrlLabel').hidden=false;
+ $('inviteMeet').hidden=waiting;
+ $('createMeet').hidden=false;
+ if(meet.status==='none')status.textContent='Crie uma reunião e envie o link ao contato, se ele concordar com a videochamada.';
  $('approveMeet').hidden=!waiting;$('declineMeet').hidden=!waiting;
  if(waiting)status.textContent='Este contato solicitou uma videochamada. Crie uma reunião no Google Meet e cole o link. Ele será enviado apenas após o aceite.';
  else if(meet.status==='accepted')status.textContent='Videochamada aceita e link compartilhado: '+meet.url;
@@ -681,12 +707,12 @@ async function loadAdminMeetStatus(){
 }
 async function respondMeet(decision){
  if(!state.selectedThread)return;
- const button=decision==='accept'?$('approveMeet'):$('declineMeet');
+ const button=decision==='invite'?$('inviteMeet'):decision==='accept'?$('approveMeet'):$('declineMeet');
  button.disabled=true;
  try{
   const result=await api('admin_meet_reply',{
    thread:state.selectedThread,decision,
-   meetUrl:decision==='accept'?$('adminMeetUrl').value.trim():''
+   meetUrl:decision!=='decline'?$('adminMeetUrl').value.trim():''
   });
   notice('replyStatus',result.meet.status==='accepted'?'Link aprovado e enviado ao contato.':'Solicitação respondida.');
   $('adminMeetUrl').value='';
@@ -694,6 +720,7 @@ async function respondMeet(decision){
  }catch(e){notice('replyStatus',e.message,true)}
  finally{button.disabled=false}
 }
+$('inviteMeet').addEventListener('click',()=>respondMeet('invite'));
 $('approveMeet').addEventListener('click',()=>respondMeet('accept'));
 $('declineMeet').addEventListener('click',()=>respondMeet('decline'));
 
@@ -908,6 +935,7 @@ async function enterChat(guest){
   view('welcomeView');notice('welcomeMessage','Selecione a área do GEB com a qual deseja falar.',true);
   $('welcomeChannel').focus();return;
  }
+ clearNoticeFor(state.channel);
  setScreenHash(guest?'guest':'conversa');
  view('chatView');$('chatChannel').value=state.channel;setAccount(state.account,state.isAdmin);showMeetStatus(state.meetState&&state.meetSeen[state.channel]?state.meetState:{status:'none'});
  showPrivacyIntro();
@@ -949,28 +977,30 @@ async function loadThreads(){
  const data=await api('admin_threads');const list=$('adminList');list.replaceChildren();
  const current=new Map(data.threads.map(t=>[t.id,t.lastId]));
  if(state.adminSeen!==null){
-   const fresh=data.threads.filter(t=>t.lastSender==='visitor' && t.lastId && state.adminSeen.get(t.id)!==t.lastId);
-   if(fresh.length){const areas=[...new Set(fresh.map(t=>t.channel))];toastNewMessage(fresh.length===1?'Nova mensagem na caixa de atendimento.':fresh.length+' conversas com novas mensagens.',areas.length===1?areas[0]:'',true);}
+   const fresh=data.threads.filter(t=>t.lastSender==='visitor' && t.lastId && state.adminSeen.get(t.id)!==t.lastId && (state.view!=='adminView'||t.id!==state.selectedThread));
+   if(fresh.length){const t=fresh[0];toastNewMessage(fresh.length===1?'Nova mensagem na caixa de atendimento.':fresh.length+' conversas com novas mensagens.',t.channel,true,t.id);}
  }
  state.adminSeen=current;
  const meetings=new Map(data.threads.map(t=>[t.id,(t.meetStatus||'none')+'|'+(t.meetAt||0)]));
  if(state.adminMeetSeen!==null){
   const requests=data.threads.filter(t=>t.meetStatus==='requested'&&state.adminMeetSeen.get(t.id)!==meetings.get(t.id));
-  if(requests.length){const areas=[...new Set(requests.map(t=>t.channel))];toastNewMessage(requests.length===1?'Nova solicitação de videochamada.':requests.length+' solicitações de videochamada.',areas.length===1?areas[0]:'',true);}
+  const unread=requests.filter(t=>state.view!=='adminView'||t.id!==state.selectedThread);
+  if(unread.length){const t=unread[unread.length-1];toastNewMessage('Nova solicitação de videochamada.',t.channel,true,t.id);}
  }
  state.adminMeetSeen=meetings;
  const visible=data.threads.filter(t=>!state.adminFilter||t.channel===state.adminFilter);
  if(!visible.length){const p=document.createElement('p');p.textContent='Nenhuma conversa recebida ainda.';list.append(p);return;}
  for(const t of visible){
-  const btn=document.createElement('button');btn.type='button';btn.className='threadbtn'+(t.id===state.selectedThread?' active':'');
+  const btn=document.createElement('button');btn.type='button';btn.dataset.thread=t.id;btn.className='threadbtn'+(t.id===state.selectedThread?' active':'');
   const title=document.createElement('strong');title.textContent=(CHANNELS[t.channel]||'Atendimento geral')+' · '+(t.name||'Anônimo');
   const details=document.createElement('span');
   const contact=[t.contactName?('Nome informado: '+t.contactName):'',t.email?('E-mail: '+t.email):'',t.phone?('Telefone: '+t.phone):'',t.device||'Não identificado'].filter(Boolean);
   details.textContent=contact.join(' · ')+(t.identityVerified?'':' · Contatos não verificados');
   const preview=document.createElement('span');preview.textContent=t.meetStatus==='requested'?'📹 Videochamada solicitada — aguardando resposta':(t.preview||'Conversa iniciada');
-  btn.append(title,details,document.createElement('br'),preview);
+  const stamp=document.createElement('time');stamp.className='thread-time';stamp.textContent=new Date(t.time*1000).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
+  btn.append(title,details,document.createElement('br'),preview,stamp);
   btn.addEventListener('click',()=>{
-   state.selectedThread=t.id;
+   state.selectedThread=t.id;clearNoticeFor(t.channel,t.id);
    state.selectedChannel=t.channel;
    state.selectedContactName=t.contactName||(t.identityVerified?(t.name||'Usuário'):'Anônimo');
    $('adminTitle').textContent=(CHANNELS[t.channel]||'Atendimento geral')+' · '+(t.name||'Anônimo');
@@ -1152,15 +1182,15 @@ setupMediaComposer('sendForm','chatText','chat');
 setupMediaComposer('replyForm','replyText','admin');
 let lastNotificationId=null;
 async function checkAreaNotifications(){
- if(!state.csrf)return;
+ if(!state.csrf || (state.isAdmin&&staffMode))return;
  try{
-  const role=state.isAdmin&&staffMode?'admin':'chat';
+  const role='chat';
   const res=await fetch('./api.php?action=notification_info&role='+role,{credentials:'same-origin',cache:'no-store'});
   if(!res.ok)return;
   const info=await res.json();
   if(!info.ok)return;
   if(lastNotificationId!==null && info.id && info.id!==lastNotificationId && Object.hasOwn(CHANNELS,info.channel)){
-   toastNewMessage(role==='admin'?'Nova mensagem na caixa de atendimento.':'Você recebeu uma resposta.',info.channel,role==='admin');
+   if(state.view!=='chatView'||state.channel!==info.channel)toastNewMessage('Você recebeu uma resposta.',info.channel,false);
   }
   lastNotificationId=info.id||'';
  }catch(_){}
