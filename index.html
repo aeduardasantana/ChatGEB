@@ -191,6 +191,14 @@ body:has(.top-exit:not([hidden])) .topbar{padding-right:64px}
 #identifyOptions{margin:8px 0;padding:8px;border:1px solid #e2d8cb;border-radius:9px;font-size:14px}
 #identifyOptions summary{cursor:pointer;font-weight:600}
 #identifyGoogle{margin:8px 0}
+
+.privacy-mini{display:inline-flex;align-items:center;background:transparent;color:#625d55;border:0;min-height:30px;margin:0;padding:4px 6px;font-size:12px;font-weight:400;text-decoration:underline;text-underline-offset:3px}
+.privacy-mini:focus-visible{outline:2px solid #986e1e;outline-offset:2px}
+.privacy-brief{padding:8px 16px;background:#faf7f0}
+.privacy-brief .privacy-line strong{font-size:12px;font-weight:600}
+.privacy-brief button{min-height:26px;padding:3px 8px;font-size:11px}
+.privacy-brief p{font-size:12px;margin:3px 0}
+@media(max-width:700px){.chathead .actions{width:auto;justify-content:flex-start;gap:6px}.chathead{gap:8px}}
 </style>
 </head>
 <body>
@@ -206,14 +214,13 @@ body:has(.top-exit:not([hidden])) .topbar{padding-right:64px}
   <div class="panel access-panel"><h2>Como deseja acessar?</h2><div class="cards access-options"><button id="enterGuest" class="choice" type="button">Conversar sem cadastro</button><button id="enterStaff" class="choice alt" type="button" hidden>Abrir minha caixa de atendimento</button><div class="access-separator"><span>ou</span></div><p class="google-intro">Entre com sua conta Google para acessar seu histórico de conversas.</p><div id="googleButton" aria-label="Entrar com Google"></div><p id="googleMsg" class="small" role="status" aria-live="polite">Preparando acesso Google…</p></div><p id="welcomeMessage" class="error" role="alert"></p></div>
 </section>
 <section id="chatView" class="chat" hidden aria-label="Conversa ChatGEB">
- <div class="chathead"><div class="area-identity"><h1 id="chatTitle">Conversa</h1><label for="chatChannel">Área de atendimento</label><select id="chatChannel"><option value="saude">GEB Saúde</option><option value="educacao">GEB Educação</option><option value="empresarial">GEB Empresarial</option><option value="inclusao">GEB Inclusão</option><option value="tecnologia">GEB Tecnologia</option><option value="eduarda">Eduarda Bispo</option></select><p id="chatSubtitle">Atendimento do GEB</p></div><div class="actions"><button id="showAdmin" type="button" class="navbtn" hidden>Caixa da equipe <span id="adminUnread" class="flash-dot" hidden aria-label="Nova mensagem"></span></button><button id="showProfile" type="button" class="navbtn" hidden>Meu cadastro</button><button id="logout" type="button" class="navbtn" hidden>Sair da conta</button></div></div>
-
- <details id="identifyOptions"><summary>Me identificar</summary><div class="actions"><button id="editGuest" type="button" class="navbtn">Informar nome e contato</button></div><p id="identifyGoogleIntro" class="small">Entre com Google para acessar seu histórico em outros dispositivos.</p><div id="identifyGoogle"></div><p id="identifyMsg" class="small" role="status"></p></details>
+ <div class="chathead"><div class="area-identity"><h1 id="chatTitle">Conversa</h1><label for="chatChannel">Área de atendimento</label><select id="chatChannel"><option value="saude">GEB Saúde</option><option value="educacao">GEB Educação</option><option value="empresarial">GEB Empresarial</option><option value="inclusao">GEB Inclusão</option><option value="tecnologia">GEB Tecnologia</option><option value="eduarda">Eduarda Bispo</option></select><p id="chatSubtitle">Atendimento do GEB</p></div><div class="actions"><button id="privacySummary" class="privacy-mini" type="button" aria-expanded="false" aria-controls="privacyNotice">ⓘ Privacidade</button><button id="showAdmin" type="button" class="navbtn" hidden>Caixa da equipe <span id="adminUnread" class="flash-dot" hidden aria-label="Nova mensagem"></span></button><button id="showProfile" type="button" class="navbtn" hidden>Meu cadastro</button><button id="logout" type="button" class="navbtn" hidden>Sair da conta</button></div></div>
  <section id="privacyNotice" class="privacy-brief" hidden aria-label="Informação sobre privacidade">
   <div class="privacy-line"><strong>Privacidade do seu atendimento</strong><button id="dismissPrivacy" type="button">Entendi</button></div>
   <p id="privacyText">Sua conversa fica disponível à pessoa autorizada a atender este canal. Não compartilhe senhas nem códigos de acesso.</p>
  </section>
- <button id="privacySummary" class="privacy-mini" type="button" hidden aria-expanded="false">ⓘ Privacidade e segurança · Ver orientação</button>
+
+ <details id="identifyOptions"><summary>Me identificar</summary><div class="actions"><button id="editGuest" type="button" class="navbtn">Informar nome e contato</button></div><p id="identifyGoogleIntro" class="small">Entre com Google para acessar seu histórico em outros dispositivos.</p><div id="identifyGoogle"></div><p id="identifyMsg" class="small" role="status"></p></details>
  <section id="guestInvite" class="guestinvite onboarding-banner attention" hidden aria-label="Convite para informar seus dados">
   <div><strong id="guestInviteTitle">Complete seus dados, se desejar</strong><p id="guestInviteMessage">Informe nome, e-mail e telefone para facilitar seu atendimento. Não é necessário criar uma conta.</p></div>
   <div class="actions"><button id="openGuestForm" class="navbtn" type="button">Completar meus dados</button><button id="ignoreGuestForm" class="navbtn secondary" type="button">Agora não</button></div>
@@ -796,36 +803,17 @@ function selectChannel(channel,source){
 $('welcomeChannel').addEventListener('change',()=>selectChannel($('welcomeChannel').value,'welcome'));
 $('chatChannel').addEventListener('change',()=>selectChannel($('chatChannel').value,'chat'));
 
-let privacyTimer=null;
 function collapsePrivacy(){
- clearTimeout(privacyTimer);privacyTimer=null;
  $('privacyNotice').hidden=true;
- $('privacySummary').hidden=false;
  $('privacySummary').setAttribute('aria-expanded','false');
 }
 function showPrivacyIntro(){
- clearTimeout(privacyTimer);
- const channel=state.channel;
- $('privacyText').textContent='Atendimento de '+CHANNELS[channel]+'. Suas mensagens ficam disponíveis à pessoa autorizada a atender este canal. Não compartilhe senhas nem códigos de acesso.';
- let seen=false;
- try{
-  const key='chatgeb_privacy_notice_v1_'+channel;
-  seen=sessionStorage.getItem(key)==='1';
-  if(!seen)sessionStorage.setItem(key,'1');
- }catch(_){}
- $('privacyNotice').hidden=seen;
- $('privacySummary').hidden=!seen;
- $('privacySummary').setAttribute('aria-expanded',seen?'false':'true');
- if(!seen){
-  privacyTimer=setTimeout(()=>{
-   if(state.channel===channel)collapsePrivacy();
-  },6500);
- }
+ $('privacyText').textContent='Atendimento de '+CHANNELS[state.channel]+'. Suas mensagens ficam disponíveis à pessoa autorizada a atender este canal. Não compartilhe senhas nem códigos de acesso.';
+ collapsePrivacy();
 }
 $('dismissPrivacy').addEventListener('click',collapsePrivacy);
 $('privacySummary').addEventListener('click',()=>{
- clearTimeout(privacyTimer);privacyTimer=null;
- $('privacySummary').hidden=true;
+ if(!$('privacyNotice').hidden){collapsePrivacy();return;}
  $('privacyNotice').hidden=false;
  $('privacySummary').setAttribute('aria-expanded','true');
 });
