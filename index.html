@@ -206,6 +206,21 @@ body:has(.top-exit:not([hidden])) .topbar{padding-right:64px}
 .identify-content .guestpanel{margin:8px 0;padding:10px}
 .identify-content .guestpanel h2{margin:0}
 #identifyGoogleSection p{margin:8px 0 4px}
+
+.media-tools{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:5px 0}
+.media-tools button,.read-message{background:transparent;color:#41464b;border:1px solid #d9d2c7;border-radius:8px;padding:5px 9px;font-size:12px;min-height:32px}
+.media-tools button:focus-visible,.read-message:focus-visible{outline:2px solid #986e1e}
+.media-picker{border:1px solid #ddd4c5;border-radius:10px;padding:10px;margin:6px 0;background:#fffdf8}
+.media-picker button{margin:3px;padding:5px 9px;border:1px solid #d9d2c7;border-radius:7px;background:white}
+.media-preview img,.attachment-image{display:block;max-width:min(100%,300px);max-height:220px;object-fit:contain;border-radius:8px}
+.media-preview audio,.bubble audio{max-width:100%}
+.bubble a{color:inherit;text-decoration:underline;overflow-wrap:anywhere}
+.bubble .read-message{display:block;margin-top:5px;min-height:24px;padding:2px 6px}
+.sticker-message{font-size:42px;display:inline-block;animation:stickerIn .35s ease-out}
+@keyframes stickerIn{from{transform:scale(.75)}to{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.sticker-message{animation:none}}
+.commons-results{display:flex;gap:7px;flex-wrap:wrap}
+.commons-results img{width:72px;height:55px;object-fit:contain}
 </style>
 </head>
 <body>
@@ -303,7 +318,7 @@ function signed(){return !!state.account;}
 function setAccount(account,isAdmin){
  state.account=account||null;state.isAdmin=!!isAdmin;
  $('showProfile').hidden=!signed();$('identifyOptions').hidden=false;$('editGuest').hidden=signed();
- $('identifySummary').textContent=signed()?'Minha identificação':'Identificação opcional';
+ $('identifySummary').textContent=profileReady()||signed()?'Meu cadastro':'Me identificar';
  $('identifyGoogleSection').hidden=signed();
  $('identifyDescription').textContent=signed()?'Sua conta Google está conectada.':'Escolha como deseja se identificar.';$('logout').hidden=true;$('showAdmin').hidden=!state.isAdmin||!staffMode;
  $('enterGuest').textContent=signed()?'Acessar minha conversa':'Conversar sem cadastro';
@@ -313,18 +328,58 @@ function setAccount(account,isAdmin){
   'Você está como '+(state.guest&&state.guest.name?state.guest.name:'Anônimo');
  $('guestPanel').hidden=true;
 }
+
+const STICKERS=['👏','❤️','😊','🙏','👍','🎉','🌻','🤝'];
+function appendMessageText(el,body){
+ const sticker=body.match(/^\[\[sticker:(\d+)\]\]$/);
+ if(sticker && STICKERS[Number(sticker[1])]){
+  const icon=document.createElement('span');icon.className='sticker-message';icon.textContent=STICKERS[Number(sticker[1])];icon.setAttribute('aria-label','Figurinha '+icon.textContent);el.append(icon);return;
+ }
+ const pattern=/https?:\/\/[^\s<>]+/g;
+ let end=0;
+ for(const match of body.matchAll(pattern)){
+  el.append(document.createTextNode(body.slice(end,match.index)));
+  const a=document.createElement('a');a.href=match[0];a.textContent=match[0];a.target='_blank';a.rel='noopener noreferrer';el.append(a);
+  end=match.index+match[0].length;
+ }
+ el.append(document.createTextNode(body.slice(end)));
+}
+function speakMessage(text){
+ if(!('speechSynthesis' in window))return;
+ speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(text);utterance.lang='pt-BR';speechSynthesis.speak(utterance);
+}
 function renderMessages(target,messages,mineSender){
- const el=$(target);const signature=JSON.stringify(messages);
+ const el=$(target),signature=JSON.stringify(messages);
  if(target==='messages'&&signature===state.lastMessages)return;
  if(target==='adminMessages'&&signature===state.lastAdminMessages)return;
  if(target==='messages')state.lastMessages=signature;else state.lastAdminMessages=signature;
  el.replaceChildren();
  if(!messages.length){const info=document.createElement('div');info.className='empty';info.textContent='Ainda não há mensagens. Escreva abaixo para começar.';el.append(info);return;}
- for(const m of messages){const b=document.createElement('div');b.className='bubble'+(m.sender===mineSender?' mine':'')+(m.sender==='system'?' system':'');const by=document.createElement('span');by.className='by';
- const person=target==='adminMessages'?(state.selectedContactName||'Anônimo'):
-   state.account?(state.account.fullName||state.account.email||'Você'):(state.guest&&state.guest.name?state.guest.name:'Anônimo');
- by.textContent=m.sender==='operator'?(CHANNELS[target==='adminMessages'?state.selectedChannel:state.channel]||'Atendimento GEB'):
-  m.sender==='visitor'?person:'Aviso';const t=document.createElement('span');t.textContent=m.body;b.append(by,t);el.append(b);}
+ for(const m of messages){
+  const b=document.createElement('div');b.className='bubble'+(m.sender===mineSender?' mine':'')+(m.sender==='system'?' system':'');
+  const by=document.createElement('span');by.className='by';
+  const person=target==='adminMessages'?(state.selectedContactName||'Anônimo'):state.account?(state.account.fullName||state.account.email||'Você'):(state.guest?.name||'Anônimo');
+  by.textContent=m.sender==='operator'?(CHANNELS[target==='adminMessages'?state.selectedChannel:state.channel]||'Atendimento GEB'):m.sender==='visitor'?person:'Aviso';
+  b.append(by);
+  if(m.attachment){
+   const a=m.attachment,url='./api.php?action=attachment&id='+encodeURIComponent(a.id);
+   if(a.mime.startsWith('image/')){
+    const img=document.createElement('img');img.className='attachment-image';img.src=url;img.alt=a.name;img.loading='lazy';
+    const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener';link.append(img);b.append(link);
+   }else if(a.mime.startsWith('audio/')){
+    const audio=document.createElement('audio');audio.controls=true;audio.preload='none';audio.src=url;b.append(audio);
+   }
+   const link=document.createElement('a');link.href=url;link.textContent=a.name;link.target='_blank';link.rel='noopener';b.append(link);
+   if(a.credit){const credit=document.createElement('small');appendMessageText(credit,a.credit);b.append(credit);}
+  }else{
+   const t=document.createElement('span');appendMessageText(t,m.body);b.append(t);
+   if('speechSynthesis' in window && !m.body.startsWith('[[sticker:')){
+    const read=document.createElement('button');read.type='button';read.className='read-message';read.textContent='🔊 Ouvir texto';read.addEventListener('click',()=>speakMessage(m.body));b.append(read);
+   }
+  }
+  el.append(b);
+ }
  el.scrollTop=el.scrollHeight;
 }
 
@@ -642,6 +697,7 @@ function profileReady(){
  return !!(String(g.name||'').trim() && String(g.email||'').trim() && String(g.phone||'').trim());
 }
 function updateOnboarding(){
+ $('identifySummary').textContent=profileReady()||signed()?'Meu cadastro':'Me identificar';
  const show=state.view==='chatView' && !!state.channel;
  const missing=show && !profileReady();
  const installInvite=$('installInvite');
@@ -918,6 +974,136 @@ $('adminChannelFilter').addEventListener('change',()=>{
 });
 $('backAdmin').addEventListener('click',()=>{location.assign('./');});
 $('replyForm').addEventListener('submit',async event=>{event.preventDefault();if(!state.selectedThread)return;const msg=$('replyText').value.trim();if(!msg)return;$('replyButton').disabled=true;try{const r=await api('admin_reply',{thread:state.selectedThread,message:msg});$('replyText').value='';renderMessages('adminMessages',r.messages,'operator');notice('replyStatus','Resposta enviada.');await loadThreads();}catch(e){notice('replyStatus',e.message,true)}finally{$('replyButton').disabled=false;}});
+
+function setupMediaComposer(formId,textId,role){
+ const form=$(formId),text=$(textId);
+ const tools=document.createElement('div');tools.className='media-tools';form.insertBefore(tools,form.querySelector('.sendline'));
+ const panel=document.createElement('div');panel.className='media-picker';panel.hidden=true;form.append(panel);
+ const preview=document.createElement('div');preview.className='media-preview';preview.hidden=true;form.append(preview);
+ const status=document.createElement('p');status.className='small';status.setAttribute('role','status');form.append(status);
+ let chosen=null,objectUrl='',recorder=null,stream=null,stopTimer=null,credit='';
+ function button(label,fn,parent=tools){
+  const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);parent.append(b);return b;
+ }
+ function allowed(){if(role==='admin'?!state.selectedThread:!state.channel){status.textContent='Selecione uma conversa primeiro.';return false;}return true;}
+ function clear(){
+  if(objectUrl)URL.revokeObjectURL(objectUrl);
+  objectUrl='';chosen=null;credit='';preview.replaceChildren();preview.hidden=true;
+ }
+ function select(file,attribution=''){
+  if(!file||!allowed())return;
+  if(file.size>8388608){status.textContent='O arquivo deve ter até 8 MB.';return;}
+  clear();chosen=file;credit=attribution;preview.hidden=false;panel.hidden=true;status.textContent='';
+  const name=document.createElement('p');name.textContent=file.name;preview.append(name);
+  if(file.type.startsWith('image/')||file.type.startsWith('audio/')){
+   objectUrl=URL.createObjectURL(file);
+   const media=document.createElement(file.type.startsWith('image/')?'img':'audio');
+   media.src=objectUrl;if(media.tagName==='AUDIO')media.controls=true;else media.alt='Prévia do arquivo';
+   preview.append(media);
+  }
+  if(attribution){const p=document.createElement('p');p.textContent=attribution;preview.append(p);}
+  button('Enviar anexo',send,preview);button('Remover',clear,preview);
+ }
+ async function send(){
+  if(!chosen||!allowed())return;
+  const channel=state.channel,thread=state.selectedThread;
+  const data=new FormData();data.append('file',chosen,chosen.name);data.append('role',role);
+  data.append('channel',channel);data.append('thread',thread||'');data.append('credit',credit);
+  const buttons=[...preview.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);status.textContent='Enviando arquivo…';
+  try{
+   const res=await fetch('./api.php',{method:'POST',credentials:'same-origin',headers:{'X-CSRF-Token':state.csrf},body:data});
+   const result=await res.json();if(!res.ok||!result.ok)throw new Error(result.error||'Falha no envio.');
+   if(role==='admin'&&thread===state.selectedThread)renderMessages('adminMessages',result.messages,'operator');
+   else if(role==='chat'&&channel===state.channel)renderMessages('messages',result.messages,'visitor');
+   clear();status.textContent='Anexo enviado.';
+  }catch(e){status.textContent=e.message||'Falha no envio.';buttons.forEach(b=>b.disabled=false);}
+ }
+ const file=document.createElement('input');file.type='file';file.hidden=true;
+ file.accept='.jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.docx,.xlsx,.mp3,.wav,.ogg,.webm,.m4a';
+ file.addEventListener('change',()=>{select(file.files[0]);file.value='';});form.append(file);
+ button('📎 Anexar',()=>{if(allowed())file.click();});
+ const camera=document.createElement('input');camera.type='file';camera.accept='image/*';camera.setAttribute('capture','environment');camera.hidden=true;
+ camera.addEventListener('change',()=>{select(camera.files[0]);camera.value='';});form.append(camera);
+ button('📷 Câmera',()=>{if(allowed())camera.click();});
+ const mic=button('🎙 Áudio',async()=>{
+  if(recorder&&recorder.state==='recording'){recorder.stop();return;}
+  if(!allowed())return;
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){status.textContent='Gravação indisponível. Use HTTPS ou anexe um áudio.';return;}
+  try{
+   stream=await navigator.mediaDevices.getUserMedia({audio:true});
+   const mime=['audio/webm','audio/mp4','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t));
+   if(!mime)throw new Error('Formato de gravação indisponível.');
+   recorder=new MediaRecorder(stream,{mimeType:mime});const chunks=[];
+   recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+   recorder.onstop=()=>{
+    clearTimeout(stopTimer);stream?.getTracks().forEach(t=>t.stop());mic.textContent='🎙 Áudio';
+    const ext=mime.includes('mp4')?'m4a':mime.includes('ogg')?'ogg':'webm';
+    select(new File(chunks,'audio-'+Date.now()+'.'+ext,{type:mime}));status.textContent='Ouça a prévia antes de enviar.';
+   };
+   recorder.start();mic.textContent='■ Parar gravação';status.textContent='Gravando áudio…';
+   stopTimer=setTimeout(()=>{if(recorder?.state==='recording')recorder.stop();},60000);
+  }catch(e){stream?.getTracks().forEach(t=>t.stop());status.textContent='Não foi possível acessar o microfone.';}
+ });
+ function togglePanel(){panel.hidden=!panel.hidden;panel.replaceChildren();return !panel.hidden;}
+ button('😊 Emoji',()=>{
+  if(!togglePanel())return;
+  ['😊','😂','❤️','👍','🙏','👏','🎉','😍','🙂','😔','🤝','🌻','✅','💡','👋','💬'].forEach(icon=>button(icon,()=>{
+   const start=text.selectionStart,end=text.selectionEnd;text.setRangeText(icon,start,end,'end');text.focus();panel.hidden=true;
+  },panel));
+ });
+ button('Figurinhas',()=>{
+  if(!togglePanel())return;
+  STICKERS.forEach((icon,i)=>button(icon,async()=>{
+   if(!allowed())return;
+   try{
+    const result=role==='admin'?await api('admin_reply',{thread:state.selectedThread,message:'[[sticker:'+i+']]'}):
+       await api('chat_send',{channel:state.channel,message:'[[sticker:'+i+']]' });
+    renderMessages(role==='admin'?'adminMessages':'messages',result.messages,role==='admin'?'operator':'visitor');panel.hidden=true;
+   }catch(e){status.textContent=e.message;}
+  },panel));
+ });
+ button('Buscar imagens',()=>{
+  if(!togglePanel())return;
+  const label=document.createElement('p');label.textContent='Buscar no Wikimedia Commons. Confira a licença e o crédito antes de enviar.';panel.append(label);
+  const query=document.createElement('input');query.placeholder='Ex.: flores';query.setAttribute('aria-label','Buscar imagens no Wikimedia Commons');panel.append(query);
+  const results=document.createElement('div');results.className='commons-results';
+  button('Pesquisar',async()=>{
+   if(!query.value.trim())return;
+   results.textContent='Buscando…';
+   try{
+    const params=new URLSearchParams({action:'query',generator:'search',gsrsearch:query.value.trim()+' filetype:bitmap',gsrnamespace:'6',gsrlimit:'12',prop:'imageinfo',iiprop:'url|extmetadata',iiurlwidth:'640',format:'json',origin:'*'});
+    const res=await fetch('https://commons.wikimedia.org/w/api.php?'+params);if(!res.ok)throw new Error();
+    const data=await res.json();results.replaceChildren();let count=0;
+    for(const page of Object.values(data.query?.pages||{})){
+     const info=page.imageinfo?.[0],meta=info?.extmetadata||{};
+     const license=meta.LicenseShortName?.value||'';
+     if(!info||!(/^(CC0|Public domain|CC BY [234]\.0)$/i.test(license)))continue;
+     const src=info.thumburl||info.url;
+     if(!src?.startsWith('https://upload.wikimedia.org/'))continue;
+     const item=document.createElement('div');
+     const img=document.createElement('img');img.src=src;img.alt=page.title;img.loading='lazy';item.append(img);
+     const plain=s=>new DOMParser().parseFromString(s||'','text/html').body.textContent.trim();
+     const attribution=[page.title,plain(meta.Artist?.value),license,info.descriptionurl].filter(Boolean).join(' · ').slice(0,900);
+     const source=document.createElement('a');source.href=info.descriptionurl;source.target='_blank';source.rel='noopener';source.textContent='Licença';item.append(source);
+     button('Selecionar',async()=>{
+      if(!allowed())return;
+      try{
+       const image=await fetch(src);if(!image.ok)throw new Error();
+       const blob=await image.blob(),ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'}[blob.type];
+       if(!ext)throw new Error();
+       select(new File([blob],'commons-'+page.pageid+'.'+ext,{type:blob.type}),attribution);
+      }catch(_){status.textContent='Não foi possível carregar esta imagem.';}
+     },item);
+     results.append(item);count++;
+    }
+    if(!count)results.textContent='Nenhuma imagem com licença compatível encontrada.';
+   }catch(_){results.textContent='Busca indisponível. Tente novamente.';}
+  },panel);
+  panel.append(results);
+ });
+}
+setupMediaComposer('sendForm','chatText','chat');
+setupMediaComposer('replyForm','replyText','admin');
 let lastNotificationId=null;
 async function checkAreaNotifications(){
  if(!state.csrf)return;
