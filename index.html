@@ -229,6 +229,13 @@ body:has(.top-exit:not([hidden])) .topbar{padding-right:64px}
 
 .message-day{align-self:center;font-size:11px;color:#625d55;background:#ede7dc;border-radius:12px;padding:3px 10px;margin:5px 0}
 .message-time,.thread-time{font-size:11px;color:#625d55;display:block;margin-top:4px}
+
+details.meetadmin{padding:8px 14px;background:#f8f5ee;border-bottom:1px solid #e5dfd6;color:#41464b}
+details.meetadmin summary{cursor:pointer;font-size:13px;list-style-position:inside}
+#adminMeetBadge{font-size:11px;font-weight:500;margin-left:5px}
+details.meetadmin.meet-waiting{background:#fff4d8;border-color:#d8b66b}
+details.meetadmin #adminMeetText{font-size:13px;margin:8px 0}
+details.meetadmin #createMeet{font-size:13px;align-self:center}
 </style>
 </head>
 <body>
@@ -286,13 +293,13 @@ body:has(.top-exit:not([hidden])) .topbar{padding-right:64px}
  <form id="sendForm" class="composer"><label for="chatText">Sua mensagem</label><div class="sendline"><textarea id="chatText" maxlength="1500" placeholder="Escreva aqui o que você precisa…" required rows="2"></textarea><button id="sendButton" type="submit">Enviar</button></div><div id="sendMessage" role="status" aria-live="polite" class="small"></div></form>
 </section>
 <section id="profileView" class="profilebox" hidden><button id="backProfile" type="button" class="navbtn">← Voltar à conversa</button><div class="panel" style="margin-top:16px"><h2>Meu cadastro</h2><p id="profileEmail" class="small"></p><form id="profileForm" class="stack"><label class="field">Nome completo<input id="fullName" autocomplete="name" maxlength="120" required></label><div class="formgrid"><label class="field">DDI<input id="ddi" type="tel" value="+55" required></label><label class="field">DDD<input id="ddd" inputmode="numeric" required placeholder="62"></label><label class="field">WhatsApp<input id="number" type="tel" inputmode="tel" required></label></div><label class="field">Data de nascimento<input id="birthDate" type="date" required></label><label class="checkbox"><input id="birthdayOptIn" type="checkbox">Quero receber felicitações de aniversário quando o recurso estiver disponível.</label><button class="choice" type="submit">Salvar meus dados</button><p id="profileStatus" class="small" role="status" aria-live="polite"></p></form></div></section>
-<section id="adminView" hidden><div class="actions" style="margin-bottom:16px"><button id="backAdmin" type="button" class="navbtn">← Atendimento público</button></div><h1 style="font-size:30px">Caixa de atendimento</h1><p>Mensagens recebidas pelos canais do Grupo Eduarda Bispo. Somente contas autorizadas podem visualizar e responder.</p><div class="admin-filter"><label for="adminChannelFilter">Filtrar por área</label><select id="adminChannelFilter"><option value="">Todas as áreas</option><option value="saude">GEB Saúde</option><option value="educacao">GEB Educação</option><option value="empresarial">GEB Empresarial</option><option value="inclusao">GEB Inclusão</option><option value="tecnologia">GEB Tecnologia</option><option value="eduarda">Eduarda Bispo</option><option value="institucional">Atendimento geral — histórico anterior</option></select></div><div class="split"><div id="adminList" class="listbox"><p class="small">Carregando conversas…</p></div><div class="chat" style="min-height:520px"><div class="chathead"><div><h2 id="adminTitle" style="margin:0">Escolha uma conversa</h2><p id="adminIdentity" class="small" style="margin:5px 0 0"></p></div></div><section id="adminMeetBox" class="meetadmin" hidden aria-label="Gerenciar solicitação de videochamada">
-  <strong>Videochamada com este contato</strong>
+<section id="adminView" hidden><div class="actions" style="margin-bottom:16px"><button id="backAdmin" type="button" class="navbtn">← Atendimento público</button></div><h1 style="font-size:30px">Caixa de atendimento</h1><p>Mensagens recebidas pelos canais do Grupo Eduarda Bispo. Somente contas autorizadas podem visualizar e responder.</p><div class="admin-filter"><label for="adminChannelFilter">Filtrar por área</label><select id="adminChannelFilter"><option value="">Todas as áreas</option><option value="saude">GEB Saúde</option><option value="educacao">GEB Educação</option><option value="empresarial">GEB Empresarial</option><option value="inclusao">GEB Inclusão</option><option value="tecnologia">GEB Tecnologia</option><option value="eduarda">Eduarda Bispo</option><option value="institucional">Atendimento geral — histórico anterior</option></select></div><div class="split"><div id="adminList" class="listbox"><p class="small">Carregando conversas…</p></div><div class="chat" style="min-height:520px"><div class="chathead"><div><h2 id="adminTitle" style="margin:0">Escolha uma conversa</h2><p id="adminIdentity" class="small" style="margin:5px 0 0"></p></div></div><details id="adminMeetBox" class="meetadmin" hidden>
+  <summary><strong>Videochamada</strong> <span id="adminMeetBadge"></span></summary>
   <p id="adminMeetText" role="status" aria-live="polite"></p>
   <label for="adminMeetUrl" id="adminMeetUrlLabel" hidden>Cole o link do Google Meet criado para esta conversa</label>
   <input id="adminMeetUrl" type="url" inputmode="url" placeholder="https://meet.google.com/abc-defg-hij" autocomplete="off" hidden>
   <div class="actions"><a id="createMeet" href="https://meet.google.com/new" target="_blank" rel="noopener noreferrer">Criar reunião no Google Meet</a><button id="inviteMeet" type="button" hidden>Enviar convite</button><button id="approveMeet" type="button" hidden>Aceitar e enviar link</button><button id="declineMeet" type="button" class="secondary" hidden>Não aceitar agora</button></div>
- </section>
+ </details>
  <div id="adminMessages" class="messages"><div class="empty">Selecione uma conversa para visualizar e responder.</div></div><form id="replyForm" class="composer"><label for="replyText">Sua resposta</label><div class="sendline"><textarea id="replyText" maxlength="1500" rows="2" placeholder="Responder ao visitante…" required disabled></textarea><button id="replyButton" type="submit" disabled>Responder</button></div><div id="replyStatus" role="status" aria-live="polite" class="small"></div></form></div></div></section>
 </main>
 <aside class="articles-footer" aria-labelledby="articlesTitle"><h2 id="articlesTitle">Leituras recentes do Blog GEB</h2><p id="articlesHelp">Artigos da data mais recente publicada, conforme a área escolhida.</p><ul id="articlesList" class="article-links"><li>Consultando publicações…</li></ul><a id="articlesMore" class="more" href="https://blog.grupoeduardabispo.com.br/" target="_blank" rel="noopener noreferrer">Conhecer o Blog GEB</a></aside>
@@ -694,6 +701,7 @@ $('cancelMeet').addEventListener('click',async()=>{
  }catch(e){notice('sendMessage',e.message,true)}
  finally{button.disabled=false;}
 });
+let adminMeetDisplayKey='';
 async function loadAdminMeetStatus(){
  if(!state.selectedThread)return;
  const thread=state.selectedThread;
@@ -702,6 +710,12 @@ async function loadAdminMeetStatus(){
  const meet=result.meet||{status:'none'};
  const box=$('adminMeetBox'),status=$('adminMeetText'),field=$('adminMeetUrl');
  const waiting=meet.status==='requested';
+ const displayKey=thread+'|'+meet.status;
+ if(displayKey!==adminMeetDisplayKey){
+  box.open=waiting;adminMeetDisplayKey=displayKey;
+ }
+ $('adminMeetBadge').textContent=waiting?'Solicitada':meet.status==='accepted'?'Convite enviado':'';
+ box.classList.toggle('meet-waiting',waiting);
  box.hidden=false;
  field.hidden=false;$('adminMeetUrlLabel').hidden=false;
  $('inviteMeet').hidden=waiting;
