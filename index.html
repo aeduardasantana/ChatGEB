@@ -266,6 +266,10 @@ details.meetadmin #createMeet{font-size:13px;align-self:center}
 #chatView .chathead .actions:has(> :not([hidden])){display:flex}
 #chatView .area-identity select{width:100%;min-width:0;max-width:320px}
 @media(max-width:420px){#chatView .chathead{padding:14px 12px;column-gap:8px}#chatView .chathead h1{font-size:20px}}
+#sendForm .media-tools #meetLauncher{background:#20252b;color:#fff;border:1px solid #20252b}
+#sendForm .media-tools #meetLauncher:hover{background:#343b43;color:#fff}
+#chatView #installChat.action-highlight{animation:gebActionHighlight 2s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){#chatView #installChat.action-highlight{animation:none;outline:2px solid #c89739;outline-offset:2px}}
 </style>
 </head>
 <body>
@@ -852,9 +856,10 @@ function profileReady(){
 }
 function updateOnboarding(){
  $('identifySummary').textContent=profileReady()||signed()?'Meu cadastro':'Me identificar';
- $('identifySummary').classList.remove('action-highlight');
+ $('identifySummary').classList.toggle('action-highlight',state.view==='chatView' && !profileReady() && !signed());
  $('identifyDescription').textContent=signed()?'Conta conectada: '+state.account.email:state.guest?.name?'Nome informado: '+state.guest.name:'Você está como anônimo. Identificar-se é opcional.';
  $('installChat').hidden=state.view!=='chatView' || !state.channel || installedOnDevice();
+ $('installChat').classList.toggle('action-highlight',!$('installChat').hidden);
  if(installedOnDevice() && $('installDialog').open)$('installDialog').close();
 }
 function showInstallInstructions(){
