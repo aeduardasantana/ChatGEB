@@ -37,6 +37,7 @@ jobs:
           for source in api.php meet-oauth.php media.php chat-functions.php meet.php push.php google-config.php mail-config.php; do
             php -l "$source"
           done
+          node --check sw.js
           node <<'NODE'
           const fs=require('node:fs');
           for(const file of ['index.html','equipe/index.html']){
