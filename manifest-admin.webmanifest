@@ -1,0 +1,32 @@
+{
+  "id": "./?app=equipe",
+  "name": "ChatGEB — Administração",
+  "short_name": "ChatGEB Admin",
+  "start_url": "./?acesso=equipe#equipe",
+  "scope": "./",
+  "display": "standalone",
+  "lang": "pt-BR",
+  "background_color": "#F6F1E7",
+  "theme_color": "#20252B",
+  "description": "Caixa de atendimento e administração do ChatGEB.",
+  "icons": [
+    {
+      "src": "./icon-geb-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-geb-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-geb.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
