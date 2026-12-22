@@ -342,6 +342,11 @@ try {
       case 'admin_meet_reply': geb_meet_admin_reply($pdo,$input,$dir,$key);
       case 'push_subscribe': geb_push_register($pdo,$input);
       case 'push_unsubscribe': geb_push_unregister($pdo,$input);
+      case 'admin_tags': chat_admin_tags($pdo,$input);
+      case 'admin_campaign_tags': chat_admin_campaign_tags_list($pdo);
+      case 'admin_campaign_preview': chat_admin_campaign_preview($pdo,$input);
+      case 'admin_campaign_start': chat_admin_campaign_start($pdo,$input);
+      case 'admin_campaign_step': chat_admin_campaign_step($pdo,$input,$dir);
       case 'admin_threads': chat_admin_threads($pdo,$input);
       case 'admin_history': chat_admin_history($pdo,$input);
       case 'admin_reply': chat_admin_reply($pdo,$input,$dir);
