@@ -9,6 +9,7 @@ on:
       - '*.php'
       - '*.js'
       - '*.svg'
+      - '*.png'
       - '*.webmanifest'
       - '.github/workflows/deploy.yml'
   workflow_dispatch:
@@ -47,7 +48,12 @@ jobs:
             console.log('JavaScript validado: '+file);
           }
           const manifest=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));
-          if(manifest.icons[0].src!=='./icon-geb.svg')throw new Error('Ícone divergente');
+          for(const size of [192,512]){
+            const icon=manifest.icons.find(i=>i.src===`./icon-geb-${size}.png` && i.sizes===`${size}x${size}` && i.type==='image/png');
+            if(!icon)throw new Error('Ícone PNG ausente no manifesto: '+size);
+            const png=fs.readFileSync(icon.src);
+            if(png.subarray(0,8).toString('hex')!=='89504e470d0a1a0a'||png.readUInt32BE(16)!==size||png.readUInt32BE(20)!==size)throw new Error('PNG inválido: '+size);
+          }
           NODE
           grep -Fq "dirname(__DIR__, 2)" api.php
           grep -Fq "'path' => '/'" api.php
@@ -62,7 +68,7 @@ jobs:
           cp index.html dist/index.html
           cp equipe/index.html dist/equipe/index.html
           cp api.php meet-oauth.php media.php chat-functions.php meet.php push.php google-config.php mail-config.php dist/
-          cp sw.js manifest.webmanifest icon-geb.svg icon.svg dist/
+          cp sw.js manifest.webmanifest icon-geb.svg icon.svg icon-geb-192.png icon-geb-512.png dist/
           test -s dist/index.html
           test -s dist/equipe/index.html
           test -s dist/api.php
