@@ -37,6 +37,8 @@ jobs:
           for source in api.php meet-oauth.php media.php chat-functions.php meet.php push.php google-config.php mail-config.php; do
             php -l "$source"
           done
+          grep -Fq 'function chat_google_issue_nonce' chat-functions.php
+          grep -Fq 'chat_google_issue_nonce()' api.php
           node --check sw.js
           node <<'NODE'
           const fs=require('node:fs');
