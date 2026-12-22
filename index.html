@@ -257,12 +257,14 @@ details.meetadmin #createMeet{font-size:13px;align-self:center}
 .meet-dialog .actions{display:flex;flex-wrap:wrap;gap:8px}
 .meet-dialog button,.meet-dialog .meet-join{border:1px solid #3d5688;border-radius:9px;background:#fff;color:#20252b;padding:9px 12px;min-height:42px;font-size:13px;font-weight:750;text-decoration:none}
 .meet-dialog .meet-join{background:#1f3d66;color:#fff}
+.composer-shortcuts{display:contents}
+.media-tools #installChat,.media-tools #meetLauncher{background:transparent;color:#41464b;border:1px solid #d9d2c7;border-radius:8px;padding:5px 9px;font-size:12px;min-height:32px}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Ir para o conteúdo</a>
 <div class="shell">
-<header class="topbar"><a class="brand" href="./" aria-label="Ir para a página inicial do ChatGEB"><img class="brand-icon" src="./icon-geb.svg" width="40" height="40" alt="" decoding="async"> ChatGEB</a><div class="notification-actions"><span class="top-note">Atendimento digital do Grupo Eduarda Bispo</span><span id="alertControlsHome" hidden></span><button id="notificationToggle" type="button" class="navbtn" aria-describedby="notificationHelp">Ativar avisos e som</button><button id="previewAlert" type="button" class="sound-preview" title="Ouvir assinatura sonora original do ChatGEB">Ouvir toque</button><button id="privacySummary" class="privacy-mini" type="button" aria-expanded="false" aria-controls="privacyNotice">ⓘ Privacidade</button><details id="alertSettings" class="alert-settings" hidden><summary aria-label="Configurações de notificações">Avisos ▾</summary><div id="alertSettingsPanel" class="alert-settings-panel"></div></details><button id="installChat" type="button" class="navbtn" hidden>Instalar ChatGEB</button></div><button id="leaveChat" type="button" class="top-exit" hidden>Sair</button></header>
+<header class="topbar"><a class="brand" href="./" aria-label="Ir para a página inicial do ChatGEB"><img class="brand-icon" src="./icon-geb.svg" width="40" height="40" alt="" decoding="async"> ChatGEB</a><div class="notification-actions"><span class="top-note">Atendimento digital do Grupo Eduarda Bispo</span><span id="alertControlsHome" hidden></span><button id="notificationToggle" type="button" class="navbtn" aria-describedby="notificationHelp">Ativar avisos e som</button><button id="previewAlert" type="button" class="sound-preview" title="Ouvir assinatura sonora original do ChatGEB">Ouvir toque</button><button id="privacySummary" class="privacy-mini" type="button" aria-expanded="false" aria-controls="privacyNotice">ⓘ Privacidade</button><details id="alertSettings" class="alert-settings" hidden><summary aria-label="Configurações de notificações">Avisos ▾</summary><div id="alertSettingsPanel" class="alert-settings-panel"></div></details></div><button id="leaveChat" type="button" class="top-exit" hidden>Sair</button></header>
  <section id="privacyNotice" class="privacy-brief" hidden aria-label="Informação sobre privacidade">
   <div class="privacy-line"><strong>Privacidade do seu atendimento</strong><button id="dismissPrivacy" type="button">Entendi</button></div>
   <p id="privacyText">Sua conversa fica disponível à pessoa autorizada a atender este canal. Não compartilhe senhas nem códigos de acesso.</p>
@@ -274,7 +276,7 @@ details.meetadmin #createMeet{font-size:13px;align-self:center}
 <section id="welcomeView" class="welcome">
   <div><span class="eyebrow">Atendimento do Grupo Eduarda Bispo</span><h1>Como podemos ajudar?</h1><p class="welcome-intro">Selecione a área desejada para iniciar seu atendimento.</p>
 <div class="channel-field channel-choice" id="chooseArea"><label for="welcomeChannel">Área de atendimento</label><select id="welcomeChannel" required aria-describedby="welcomeChannelHelp"><option value="">Selecione uma área do GEB</option><option value="saude">GEB Saúde</option><option value="educacao">GEB Educação</option><option value="empresarial">GEB Empresarial</option><option value="inclusao">GEB Inclusão</option><option value="tecnologia">GEB Tecnologia</option><option value="eduarda">Eduarda Bispo</option></select><span id="welcomeChannelHelp" class="small">Você pode mudar a área depois.</span></div></div>
-  <div class="panel access-panel"><h2>Como deseja acessar?</h2><div class="cards access-options"><button id="enterGuest" class="choice" type="button">Conversar sem cadastro</button><button id="enterStaff" class="choice alt" type="button" hidden>Abrir minha caixa de atendimento</button><div class="access-separator"><span>ou</span></div><p class="google-intro">Entre com sua conta Google para acessar seu histórico de conversas.</p><div id="googleButton" aria-label="Entrar com Google"></div><p id="googleMsg" class="small" role="status" aria-live="polite">Preparando acesso Google…</p></div><p id="welcomeMessage" class="error" role="alert"></p></div>
+  <div class="panel access-panel"><h2>Como deseja acessar?</h2><div class="cards access-options"><button id="enterGuest" class="choice" type="button">Iniciar conversa</button><button id="enterStaff" class="choice alt" type="button" hidden>Abrir minha caixa de atendimento</button><div class="access-separator"><span>ou</span></div><p class="google-intro">Para acessar seu histórico em outros dispositivos, entre com Google.</p><div id="googleButton" aria-label="Entrar com Google"></div><p id="googleMsg" class="small" role="status" aria-live="polite">Preparando acesso Google…</p></div><p id="welcomeMessage" class="error" role="alert"></p></div>
 </section>
 <section id="chatView" class="chat" hidden aria-label="Conversa ChatGEB">
  <div class="chathead"><div class="area-identity"><h1 id="chatTitle">Conversa</h1><label for="chatChannel">Área de atendimento</label><select id="chatChannel"><option value="saude">GEB Saúde</option><option value="educacao">GEB Educação</option><option value="empresarial">GEB Empresarial</option><option value="inclusao">GEB Inclusão</option><option value="tecnologia">GEB Tecnologia</option><option value="eduarda">Eduarda Bispo</option></select><p id="chatSubtitle">Atendimento do GEB</p></div><div class="actions"><button id="showAdmin" type="button" class="navbtn" hidden>Caixa da equipe <span id="adminUnread" class="flash-dot" hidden aria-label="Nova mensagem"></span></button><button id="logout" type="button" class="navbtn" hidden>Sair da conta</button></div></div>
@@ -302,19 +304,14 @@ details.meetadmin #createMeet{font-size:13px;align-self:center}
    <p id="identifyMsg" class="small" role="status"></p>
   </div>
  </details>
- <section id="installInvite" class="install-reminder" hidden aria-label="Instalação do aplicativo">
-  <details id="installDetails">
-   <summary id="installSummary">Instalar ChatGEB</summary>
-   <div class="install-details">
-    <strong>Leve o ChatGEB com você</strong>
-    <p>Abra suas conversas diretamente pelo celular ou computador. Os avisos dependem de sua permissão.</p>
-    <p id="installInstructions" class="small" role="status" aria-live="polite" hidden></p>
-    <div class="actions"><button id="installFromInvite" class="navbtn" type="button">Instalar ChatGEB</button><button id="laterInstall" class="navbtn secondary" type="button">Agora não</button><button id="installedAck" class="navbtn secondary" type="button">Já instalei</button></div>
-   </div>
-  </details>
- </section>
+ <dialog id="installDialog" class="meet-dialog" aria-labelledby="installDialogTitle">
+  <div class="meet-dialog-head"><strong id="installDialogTitle">Instalar ChatGEB</strong><button id="closeInstallDialog" type="button" class="navbtn secondary">Fechar</button></div>
+  <p>Adicione o ChatGEB à tela inicial para abrir suas conversas pelo ícone.</p>
+  <p id="installInstructions" role="status" aria-live="polite" hidden></p>
+  <div class="actions"><button id="installFromInvite" type="button" hidden>Instalar ChatGEB</button><button id="installedAck" type="button">Já instalei</button></div>
+ </dialog>
  <div class="messages" id="messages" role="log" aria-live="polite" aria-relevant="additions" aria-label="Mensagens da conversa"><div class="empty">Escreva sua mensagem abaixo para iniciar a conversa.</div></div>
- <form id="sendForm" class="composer"><div class="composer-heading"><label for="chatText">Sua mensagem</label><button id="meetLauncher" type="button" class="navbtn" aria-haspopup="dialog" aria-controls="meetDialog">Videochamada</button></div><div class="sendline"><textarea id="chatText" maxlength="1500" placeholder="Escreva aqui o que você precisa…" required rows="2"></textarea><button id="sendButton" type="submit">Enviar</button></div><div id="sendMessage" role="status" aria-live="polite" class="small"></div></form>
+ <form id="sendForm" class="composer"><div class="composer-heading"><label for="chatText">Sua mensagem</label><span class="composer-shortcuts"><button id="meetLauncher" type="button" class="navbtn" aria-haspopup="dialog" aria-controls="meetDialog">Videochamada</button><button id="installChat" type="button" class="navbtn" aria-haspopup="dialog" aria-controls="installDialog" hidden>Instalar</button></span></div><div class="sendline"><textarea id="chatText" maxlength="1500" placeholder="Escreva aqui o que você precisa…" required rows="2"></textarea><button id="sendButton" type="submit">Enviar</button></div><div id="sendMessage" role="status" aria-live="polite" class="small"></div></form>
  <dialog id="meetDialog" class="meet-dialog" aria-labelledby="meetDialogTitle">
   <div class="meet-dialog-head"><strong id="meetDialogTitle">Videochamada pelo Google Meet</strong><button id="closeMeetDialog" type="button" class="navbtn secondary" aria-label="Fechar janela">Fechar</button></div>
   <p id="meetStatusText" role="status" aria-live="polite">Você pode pedir uma videochamada à equipe.</p>
@@ -373,12 +370,12 @@ function setAccount(account,isAdmin){
  $('showProfile').hidden=!signed();$('identifyOptions').hidden=false;$('editGuest').hidden=signed();
  $('identifySummary').textContent=profileReady()||signed()?'Meu cadastro':'Me identificar';
  $('identifyGoogleSection').hidden=signed();
- $('identifyDescription').textContent=signed()?'Sua conta Google está conectada.':'Escolha como deseja se identificar.';$('logout').hidden=true;$('showAdmin').hidden=!state.isAdmin||!staffMode;
- $('enterGuest').textContent=signed()?'Acessar minha conversa':'Conversar sem cadastro';
+ $('identifyDescription').textContent=signed()?'Sua conta Google está conectada.':'Você está como anônimo. Identificar-se é opcional.';$('logout').hidden=true;$('showAdmin').hidden=!state.isAdmin||!staffMode;
+ $('enterGuest').textContent=signed()?'Acessar minha conversa':'Iniciar conversa';
  $('enterStaff').hidden=true;
- $('chatTitle').textContent=signed()?'Minha conversa':'Conversa como visitante';
- $('chatSubtitle').textContent=signed()?'Conectado: '+state.account.email:
-  'Você está como '+(state.guest&&state.guest.name?state.guest.name:'Anônimo');
+ $('chatTitle').textContent='Minha conversa';
+ $('chatSubtitle').hidden=true;
+ $('identifyDescription').textContent=signed()?'Conta conectada: '+state.account.email:state.guest?.name?'Nome informado: '+state.guest.name:'Você está como anônimo. Identificar-se é opcional.';
  $('guestPanel').hidden=true;
 }
 
@@ -684,7 +681,7 @@ let meetDialogOpened=false;
 function updateMeetReminder(){
  const status=state.meetState?.status;
  $('meetLauncher').textContent=status==='accepted'?'Videochamada · Convite disponível':status==='requested'?'Videochamada · Pedido enviado':'Videochamada';
- $('meetLauncher').classList.toggle('action-highlight',!meetDialogOpened && status!=='accepted' && status!=='requested');
+ $('meetLauncher').classList.remove('action-highlight');
 }
 $('meetLauncher').addEventListener('click',()=>{
  meetDialogOpened=true;updateMeetReminder();$('meetDialog').showModal();
@@ -848,62 +845,50 @@ function profileReady(){
 }
 function updateOnboarding(){
  $('identifySummary').textContent=profileReady()||signed()?'Meu cadastro':'Me identificar';
- const show=state.view==='chatView' && !!state.channel;
- const missing=show && !profileReady();
- const installInvite=$('installInvite');
- const installing=show && !installedOnDevice();
- $('identifySummary').classList.toggle('action-highlight',missing);
- $('installSummary').classList.toggle('action-highlight',installing && !state.installPromptDismissed);
- $('installChat').classList.toggle('action-highlight',installing && !state.installPromptDismissed);
- installInvite.hidden=!installing;
- installInvite.classList.toggle('compact',state.installPromptDismissed);
- $('installChat').hidden=!installing || !installPrompt;
- if(installing){
-  $('installFromInvite').textContent=installPrompt?'Instalar ChatGEB':'Como instalar';
- }
+ $('identifySummary').classList.remove('action-highlight');
+ $('identifyDescription').textContent=signed()?'Conta conectada: '+state.account.email:state.guest?.name?'Nome informado: '+state.guest.name:'Você está como anônimo. Identificar-se é opcional.';
+ $('installChat').hidden=state.view!=='chatView' || !state.channel || installedOnDevice();
+ if(installedOnDevice() && $('installDialog').open)$('installDialog').close();
 }
 function showInstallInstructions(){
  const agent=navigator.userAgent||'';
- let guidance='No menu do navegador, escolha Instalar aplicativo ou Adicionar à tela inicial.';
+ let guidance='A instalação direta não está disponível neste navegador agora. No menu do navegador, procure Instalar aplicativo ou Adicionar à tela inicial.';
  if(/iPhone|iPad|iPod/i.test(agent)){
-  guidance='No Safari, toque em Compartilhar e escolha Adicionar à Tela de Início. Depois, abra o ChatGEB pelo novo ícone.';
+  guidance='No Safari, toque em Compartilhar e escolha Adicionar à Tela de Início.';
  }else if(/Android/i.test(agent)){
-  guidance='No menu do Chrome, toque em Instalar aplicativo ou Adicionar à tela inicial.';
+  guidance='A instalação direta não está disponível no momento. No menu ⋮ do Chrome, procure Instalar aplicativo ou Adicionar à tela inicial. Verifique também se a conexão HTTPS está segura.';
  }
  $('installInstructions').textContent=guidance;
  $('installInstructions').hidden=false;
- $('installInvite').classList.remove('compact');
- state.installPromptDismissed=false;
+ $('installFromInvite').hidden=!installPrompt;
+ if(!$('installDialog').open)$('installDialog').showModal();
 }
 async function installApp(){
  if(installedOnDevice()){updateOnboarding();return;}
  if(!installPrompt){showInstallInstructions();return;}
  const event=installPrompt;
  try{
-  event.prompt();
+  await event.prompt();
   const choice=await event.userChoice;
   installPrompt=null;
-  if(choice?.outcome!=='accepted'){
-   notice('notificationHelp','Se preferir, você pode instalar o ChatGEB posteriormente.');
-  }
- }catch(_){showInstallInstructions()}
+  if(choice?.outcome==='accepted' && $('installDialog').open)$('installDialog').close();
+ }catch(_){installPrompt=null;showInstallInstructions();}
  updateOnboarding();
 }
 $('installFromInvite').addEventListener('click',installApp);
-$('laterInstall').addEventListener('click',()=>{
- state.installPromptDismissed=true;$('installDetails').open=false;updateOnboarding();
-});
+$('closeInstallDialog').addEventListener('click',()=>$('installDialog').close());
+$('installDialog').addEventListener('close',()=>$('installChat').focus());
 $('installedAck').addEventListener('click',()=>{
  state.appInstallAcknowledged=true;
  try{localStorage.setItem('chatgeb_installed_ack_v1','1')}catch(_){}
- updateOnboarding();
+ $('installDialog').close();updateOnboarding();
 });
 try{state.appInstallAcknowledged=localStorage.getItem('chatgeb_installed_ack_v1')==='1'}catch(_){}
 
 async function loadGuestProfile(){
  const r=await api('guest_profile',{channel:state.channel});state.guest=r.profile||{};state.guestCode=r.visitorCode||'';
  $('guestName').value=state.guest.name||'';$('guestEmail').value=state.guest.email||'';$('guestPhone').value=state.guest.phone||'';
- $('chatSubtitle').textContent='Você está como '+(state.guest.name||'Anônimo')+' · '+CHANNELS[state.channel];
+ updateOnboarding();
  $('guestPanel').hidden=true;$('editGuest').setAttribute('aria-expanded','false');
  state.lastMessages='';await loadChat();
  updateOnboarding();
@@ -918,7 +903,7 @@ function openGuestPanel(){
 $('editGuest').addEventListener('click',openGuestPanel);
 $('cancelGuest').addEventListener('click',()=>{$('guestPanel').hidden=true;$('editGuest').setAttribute('aria-expanded','false');$('editGuest').focus();updateOnboarding();});
 $('clearGuest').addEventListener('click',async()=>{
- try{const r=await api('guest_profile_save',{channel:state.channel,name:'',email:'',phone:''});state.guest=r.profile;state.guestPromptDismissed=false;$('guestName').value='';$('guestEmail').value='';$('guestPhone').value='';$('chatSubtitle').textContent='Você está como Anônimo · '+CHANNELS[state.channel];state.lastMessages='';await loadChat();updateOnboarding();notice('guestMessage','Dados de identificação apagados. Sua conversa continua disponível.');}catch(e){notice('guestMessage',e.message,true);}
+ try{const r=await api('guest_profile_save',{channel:state.channel,name:'',email:'',phone:''});state.guest=r.profile;state.guestPromptDismissed=false;$('guestName').value='';$('guestEmail').value='';$('guestPhone').value='';updateOnboarding();state.lastMessages='';await loadChat();updateOnboarding();notice('guestMessage','Dados de identificação apagados. Sua conversa continua disponível.');}catch(e){notice('guestMessage',e.message,true);}
 });
 $('guestForm').addEventListener('submit',async event=>{
  event.preventDefault();
@@ -926,7 +911,7 @@ $('guestForm').addEventListener('submit',async event=>{
  try{
   const r=await api('guest_profile_save',{channel:state.channel,name:$('guestName').value.trim(),email:$('guestEmail').value.trim(),phone:$('guestPhone').value.trim()});
   state.guest=r.profile;state.guestPromptDismissed=true;
-  $('chatSubtitle').textContent='Você está como '+(state.guest.name||'Anônimo')+' · '+CHANNELS[state.channel];
+  updateOnboarding();
   $('guestPanel').hidden=true;$('editGuest').setAttribute('aria-expanded','false');state.lastMessages='';await loadChat();updateOnboarding();notice('sendMessage','Informações salvas apenas para esta conversa. Você pode alterar ou apagar quando quiser.');
  }catch(e){notice('guestMessage',e.message,true);}finally{if(button)button.disabled=false;}
 });
@@ -1280,6 +1265,7 @@ function setupMediaComposer(formId,textId,role){
 
 }
 setupMediaComposer('sendForm','chatText','chat');
+$('sendForm').querySelector('.media-tools').append($('meetLauncher'),$('installChat'));
 setupMediaComposer('replyForm','replyText','admin');
 let lastNotificationId=null;
 async function checkAreaNotifications(){
