@@ -248,6 +248,15 @@ details.meetadmin #createMeet{font-size:13px;align-self:center}
 .install-details{padding:8px 2px 4px;font-size:14px}
 .install-details p{font-size:13px;margin:5px 0 9px;max-width:630px}
 .install-details .actions{display:flex;flex-wrap:wrap;gap:8px}
+.composer-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.composer-heading label{margin:0}
+.meet-dialog{width:min(420px,calc(100% - 28px));max-height:85dvh;border:1px solid #d4ddea;border-radius:14px;padding:18px;background:#fff;color:#20252b;box-shadow:0 12px 40px #20252b33}
+.meet-dialog::backdrop{background:#20252b66}
+.meet-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.meet-dialog p{font-size:14px;margin:14px 0}
+.meet-dialog .actions{display:flex;flex-wrap:wrap;gap:8px}
+.meet-dialog button,.meet-dialog .meet-join{border:1px solid #3d5688;border-radius:9px;background:#fff;color:#20252b;padding:9px 12px;min-height:42px;font-size:13px;font-weight:750;text-decoration:none}
+.meet-dialog .meet-join{background:#1f3d66;color:#fff}
 </style>
 </head>
 <body>
@@ -304,18 +313,13 @@ details.meetadmin #createMeet{font-size:13px;align-self:center}
    </div>
   </details>
  </section>
- <section id="meetBar" class="meetbar" aria-label="Videochamada Google Meet">
-  <details id="meetDetails">
-   <summary id="meetSummary">Videochamada</summary>
-   <div class="meet-details">
-    <strong>Videochamada pelo Google Meet</strong>
-    <p id="meetStatusText" role="status" aria-live="polite">Você pode pedir uma videochamada à equipe.</p>
-    <div class="actions"><button id="requestMeet" type="button">Solicitar videochamada</button><button id="cancelMeet" type="button" hidden>Cancelar pedido</button><a id="meetJoin" class="meet-join" href="#" target="_blank" rel="noopener noreferrer" hidden>Entrar na videochamada</a></div>
-   </div>
-  </details>
- </section>
  <div class="messages" id="messages" role="log" aria-live="polite" aria-relevant="additions" aria-label="Mensagens da conversa"><div class="empty">Escreva sua mensagem abaixo para iniciar a conversa.</div></div>
- <form id="sendForm" class="composer"><label for="chatText">Sua mensagem</label><div class="sendline"><textarea id="chatText" maxlength="1500" placeholder="Escreva aqui o que você precisa…" required rows="2"></textarea><button id="sendButton" type="submit">Enviar</button></div><div id="sendMessage" role="status" aria-live="polite" class="small"></div></form>
+ <form id="sendForm" class="composer"><div class="composer-heading"><label for="chatText">Sua mensagem</label><button id="meetLauncher" type="button" class="navbtn" aria-haspopup="dialog" aria-controls="meetDialog">Videochamada</button></div><div class="sendline"><textarea id="chatText" maxlength="1500" placeholder="Escreva aqui o que você precisa…" required rows="2"></textarea><button id="sendButton" type="submit">Enviar</button></div><div id="sendMessage" role="status" aria-live="polite" class="small"></div></form>
+ <dialog id="meetDialog" class="meet-dialog" aria-labelledby="meetDialogTitle">
+  <div class="meet-dialog-head"><strong id="meetDialogTitle">Videochamada pelo Google Meet</strong><button id="closeMeetDialog" type="button" class="navbtn secondary" aria-label="Fechar janela">Fechar</button></div>
+  <p id="meetStatusText" role="status" aria-live="polite">Você pode pedir uma videochamada à equipe.</p>
+  <div class="actions"><button id="requestMeet" type="button">Solicitar videochamada</button><button id="cancelMeet" type="button" hidden>Cancelar pedido</button><a id="meetJoin" class="meet-join" href="#" target="_blank" rel="noopener noreferrer" hidden>Entrar na videochamada</a></div>
+ </dialog>
 </section>
 <section id="profileView" class="profilebox" hidden><button id="backProfile" type="button" class="navbtn">← Voltar à conversa</button><div class="panel" style="margin-top:16px"><h2>Meu cadastro</h2><p id="profileEmail" class="small"></p><form id="profileForm" class="stack"><label class="field">Nome completo<input id="fullName" autocomplete="name" maxlength="120" required></label><div class="formgrid"><label class="field">DDI<input id="ddi" type="tel" value="+55" required></label><label class="field">DDD<input id="ddd" inputmode="numeric" required placeholder="62"></label><label class="field">WhatsApp<input id="number" type="tel" inputmode="tel" required></label></div><label class="field">Data de nascimento<input id="birthDate" type="date" required></label><label class="checkbox"><input id="birthdayOptIn" type="checkbox">Quero receber felicitações de aniversário quando o recurso estiver disponível.</label><button class="choice" type="submit">Salvar meus dados</button><p id="profileStatus" class="small" role="status" aria-live="polite"></p></form></div></section>
 <section id="adminView" hidden><div class="actions" style="margin-bottom:16px"><button id="backAdmin" type="button" class="navbtn">← Atendimento público</button></div><h1 style="font-size:30px">Caixa de atendimento</h1><p>Mensagens recebidas pelos canais do Grupo Eduarda Bispo. Somente contas autorizadas podem visualizar e responder.</p><details id="meetConnection" class="meetadmin">
@@ -676,15 +680,19 @@ async function restoreNotifications(){
 }
 
 
+let meetDialogOpened=false;
 function updateMeetReminder(){
- $('meetSummary').classList.toggle('action-highlight',!$('meetDetails').open && (!state.meetState || state.meetState.status!=='accepted'));
+ const status=state.meetState?.status;
+ $('meetLauncher').textContent=status==='accepted'?'Videochamada · Convite disponível':status==='requested'?'Videochamada · Pedido enviado':'Videochamada';
+ $('meetLauncher').classList.toggle('action-highlight',!meetDialogOpened && status!=='accepted' && status!=='requested');
 }
-$('meetDetails').addEventListener('toggle',updateMeetReminder);
+$('meetLauncher').addEventListener('click',()=>{
+ meetDialogOpened=true;updateMeetReminder();$('meetDialog').showModal();
+});
+$('closeMeetDialog').addEventListener('click',()=>$('meetDialog').close());
+$('meetDialog').addEventListener('close',()=>$('meetLauncher').focus());
 function showMeetStatus(meet){
- const previousStatus=state.meetState?.status;
  state.meetState=meet;
- $('meetSummary').textContent=meet.status==='accepted'?'Videochamada · Convite disponível':meet.status==='requested'?'Videochamada · Pedido enviado':'Videochamada';
- if(meet.status==='accepted' && previousStatus!=='accepted')$('meetDetails').open=true;
  updateMeetReminder();
  const status=(meet&&meet.status)||'none';
  const label=$('meetStatusText'),button=$('requestMeet'),cancel=$('cancelMeet'),join=$('meetJoin');
@@ -730,7 +738,7 @@ $('requestMeet').addEventListener('click',async()=>{
   state.meetSeen[state.channel]=meet.status+'|'+meet.updatedAt;
   showMeetStatus(meet);
   notice('sendMessage','Solicitação de videochamada enviada à equipe.');
- }catch(e){notice('sendMessage',e.message,true)}
+ }catch(e){notice('meetStatusText',e.message,true)}
  finally{button.disabled=false;}
 });
 $('cancelMeet').addEventListener('click',async()=>{
