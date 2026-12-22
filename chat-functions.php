@@ -313,6 +313,7 @@ function chat_require_admin(PDO $db): void {
 }
 function chat_admin_threads(PDO $db,array $input): never {
     chat_require_admin($db);
+    chat_campaign_schema($db);
     $selected=trim((string)($input['channel']??''));
     if($selected!=='')chat_channel($selected);
     $rows=$db->query('SELECT t.id,t.owner_type,t.channel,t.updated_at,
@@ -329,10 +330,11 @@ function chat_admin_threads(PDO $db,array $input): never {
            OR EXISTS(SELECT 1 FROM chat_meet_requests cm WHERE cm.thread_id=t.id)
         ORDER BY t.updated_at DESC LIMIT 80')->fetchAll();
     $rows=$selected===''?$rows:array_values(array_filter($rows,static fn($r)=>$r['channel']===$selected));
-    response(['ok'=>true,'threads'=>array_map(static function($x) {
+    response(['ok'=>true,'threads'=>array_map(static function($x) use ($db) {
       $guest=$x['owner_type']==='guest';
       $code=strtoupper(substr((string)$x['id'],0,6));
       return [
+        'tags'=>chat_thread_tag_values($db,(string)$x['id']),
         'id'=>$x['id'],'name'=>$guest?'Visitante #'.$code:($x['full_name']?:$x['email']),
         'visitorCode'=>$guest?$code:'',
         'contactName'=>$guest?(string)$x['guest_name']:'',
@@ -388,4 +390,118 @@ function chat_notification_channel(PDO $db, bool $admin): array {
     $channel=(string)($row['channel']??'');
     return array_key_exists($channel,chat_channels()) && $channel!=='institucional'
         ? ['channel'=>$channel,'id'=>(string)$row['id']] : [];
+}
+
+/* Marcadores e campanhas administrativas do ChatGEB. */
+function chat_campaign_schema(PDO $db): void {
+    $db->exec('CREATE TABLE IF NOT EXISTS chat_thread_tags (
+      thread_id TEXT NOT NULL, tag TEXT NOT NULL, PRIMARY KEY(thread_id,tag),
+      FOREIGN KEY(thread_id) REFERENCES chat_threads(id) ON DELETE CASCADE)');
+    $db->exec('CREATE INDEX IF NOT EXISTS idx_chat_tag ON chat_thread_tags(tag)');
+    $db->exec('CREATE TABLE IF NOT EXISTS chat_campaigns (
+      id TEXT PRIMARY KEY, body TEXT NOT NULL, created_at INTEGER NOT NULL)');
+    $db->exec('CREATE TABLE IF NOT EXISTS chat_campaign_recipients (
+      campaign_id TEXT NOT NULL, thread_id TEXT NOT NULL, sent_at INTEGER,
+      PRIMARY KEY(campaign_id,thread_id))');
+}
+function chat_admin_tags(PDO $db,array $input): never {
+    chat_require_admin($db); chat_campaign_schema($db);
+    $thread=(string)($input['thread']??'');
+    if (!preg_match('/^[a-f0-9]{32}$/D',$thread)) fail('Conversa inválida.');
+    $q=$db->prepare('SELECT id FROM chat_threads WHERE id=?');$q->execute([$thread]);
+    if (!$q->fetchColumn()) fail('Conversa não encontrada.',404);
+    $raw=$input['tags']??[];
+    if (!is_array($raw) || count($raw)>10) fail('Use até 10 marcadores.');
+    $tags=[];
+    foreach($raw as $tag) {
+      if (!is_string($tag)) fail('Marcador inválido.');
+      $tag=trim($tag);
+      if ($tag==='') continue;
+      if (chat_length($tag)>40 || preg_match('/[<>\\x00-\\x1F]/u',$tag)) fail('Marcador inválido.');
+      $tags[]=$tag;
+    }
+    $tags=array_values(array_unique($tags));
+    $db->beginTransaction();
+    try {
+      $db->prepare('DELETE FROM chat_thread_tags WHERE thread_id=?')->execute([$thread]);
+      $s=$db->prepare('INSERT INTO chat_thread_tags(thread_id,tag) VALUES(?,?)');
+      foreach($tags as $tag)$s->execute([$thread,$tag]);
+      $db->commit();
+    } catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+    response(['ok'=>true,'tags'=>$tags]);
+}
+function chat_admin_campaign_preview(PDO $db,array $input): never {
+    chat_require_admin($db); chat_campaign_schema($db);
+    $channel=trim((string)($input['channel']??''));
+    if($channel!=='')chat_channel($channel);
+    $tag=trim((string)($input['tag']??''));
+    if(chat_length($tag)>40)fail('Marcador inválido.');
+    $sql='SELECT t.id FROM chat_threads t WHERE EXISTS
+      (SELECT 1 FROM chat_messages m WHERE m.thread_id=t.id AND m.sender="visitor")';
+    $args=[];
+    if($channel!==''){$sql.=' AND t.channel=?';$args[]=$channel;}
+    if($tag!==''){$sql.=' AND EXISTS(SELECT 1 FROM chat_thread_tags g WHERE g.thread_id=t.id AND g.tag=?)';$args[]=$tag;}
+    $sql.=' ORDER BY t.id LIMIT 5001';
+    $q=$db->prepare($sql);$q->execute($args);$ids=$q->fetchAll(PDO::FETCH_COLUMN);
+    if(count($ids)>5000)fail('Selecione uma área ou marcador para limitar o envio a 5.000 conversas.');
+    $token=bin2hex(random_bytes(24));
+    $_SESSION['chat_campaign_preview']=['token'=>$token,'ids'=>$ids,'expires'=>time()+600];
+    $tags=$db->query('SELECT DISTINCT tag FROM chat_thread_tags ORDER BY tag')->fetchAll(PDO::FETCH_COLUMN);
+    response(['ok'=>true,'count'=>count($ids),'token'=>$token,'tags'=>$tags]);
+}
+function chat_admin_campaign_tags_list(PDO $db): never {
+    chat_require_admin($db); chat_campaign_schema($db);
+    response(['ok'=>true,'tags'=>$db->query('SELECT DISTINCT tag FROM chat_thread_tags ORDER BY tag')->fetchAll(PDO::FETCH_COLUMN)]);
+}
+function chat_admin_campaign_start(PDO $db,array $input): never {
+    chat_require_admin($db); chat_campaign_schema($db);
+    $p=$_SESSION['chat_campaign_preview']??null;
+    $token=(string)($input['token']??'');
+    if (!$p || time()>$p['expires'] || !hash_equals($p['token'],$token)) fail('Atualize a prévia antes de enviar.');
+    $body=trim((string)($input['message']??''));
+    if(chat_length($body)<1 || chat_length($body)>1500 || preg_match('/[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F]/u',$body))
+      fail('Escreva uma mensagem com até 1.500 caracteres.');
+    if(!$p['ids'])fail('Nenhum destinatário selecionado.');
+    $id=bin2hex(random_bytes(16));
+    $db->beginTransaction();
+    try {
+      $db->prepare('INSERT INTO chat_campaigns(id,body,created_at) VALUES(?,?,?)')->execute([$id,$body,time()]);
+      $q=$db->prepare('INSERT INTO chat_campaign_recipients(campaign_id,thread_id) VALUES(?,?)');
+      foreach($p['ids'] as $thread)$q->execute([$id,$thread]);
+      $db->commit();
+    } catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+    unset($_SESSION['chat_campaign_preview']);
+    response(['ok'=>true,'campaign'=>$id,'total'=>count($p['ids'])]);
+}
+function chat_admin_campaign_step(PDO $db,array $input,string $privateDir): never {
+    chat_require_admin($db); chat_campaign_schema($db);
+    $id=(string)($input['campaign']??'');
+    if(!preg_match('/^[a-f0-9]{32}$/D',$id))fail('Campanha inválida.');
+    $db->exec('BEGIN IMMEDIATE TRANSACTION');
+    try {
+      $q=$db->prepare('SELECT body FROM chat_campaigns WHERE id=?');$q->execute([$id]);$body=$q->fetchColumn();
+      if($body===false){$db->rollBack();fail('Campanha não encontrada.',404);}
+      $q=$db->prepare('SELECT r.thread_id,t.owner_type,t.owner_key FROM chat_campaign_recipients r
+        LEFT JOIN chat_threads t ON t.id=r.thread_id WHERE r.campaign_id=? AND r.sent_at IS NULL LIMIT 1');
+      $q->execute([$id]);$row=$q->fetch();
+      if($row) {
+        $now=time();
+        if($row['owner_type']!==null){
+          $db->prepare('INSERT INTO chat_messages(id,thread_id,sender,body,created_at) VALUES(?,?,"operator",?,?)')
+            ->execute([bin2hex(random_bytes(16)),$row['thread_id'],$body,$now]);
+          $db->prepare('UPDATE chat_threads SET updated_at=? WHERE id=?')->execute([$now,$row['thread_id']]);
+        }
+        $db->prepare('UPDATE chat_campaign_recipients SET sent_at=? WHERE campaign_id=? AND thread_id=?')
+          ->execute([$now,$id,$row['thread_id']]);
+      }
+      $q=$db->prepare('SELECT count(*) total,count(sent_at) done FROM chat_campaign_recipients WHERE campaign_id=?');
+      $q->execute([$id]);$counts=$q->fetch();$db->commit();
+    } catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+    if($row && $row['owner_type']!==null)geb_push_notify($db,$privateDir,'chat',(string)$row['owner_type'],(string)$row['owner_key']);
+    response(['ok'=>true,'done'=>(int)$counts['done'],'total'=>(int)$counts['total']]);
+}
+
+function chat_thread_tag_values(PDO $db,string $thread): array {
+    $q=$db->prepare('SELECT tag FROM chat_thread_tags WHERE thread_id=? ORDER BY tag');
+    $q->execute([$thread]);return $q->fetchAll(PDO::FETCH_COLUMN);
 }
