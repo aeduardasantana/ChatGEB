@@ -47,6 +47,8 @@ jobs:
             new Function(text.slice(start+8,end));
             console.log('JavaScript validado: '+file);
           }
+          const adminManifest=JSON.parse(fs.readFileSync('manifest-admin.webmanifest','utf8'));
+          if(!adminManifest.start_url.includes('acesso=equipe'))throw new Error('Entrada administrativa inválida');
           const manifest=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));
           for(const size of [192,512]){
             const icon=manifest.icons.find(i=>i.src===`./icon-geb-${size}.png` && i.sizes===`${size}x${size}` && i.type==='image/png');
@@ -68,7 +70,7 @@ jobs:
           cp index.html dist/index.html
           cp equipe/index.html dist/equipe/index.html
           cp api.php meet-oauth.php media.php chat-functions.php meet.php push.php google-config.php mail-config.php dist/
-          cp sw.js manifest.webmanifest icon-geb.svg icon.svg icon-geb-192.png icon-geb-512.png dist/
+          cp sw.js manifest-admin.webmanifest manifest.webmanifest icon-geb.svg icon.svg icon-geb-192.png icon-geb-512.png dist/
           test -s dist/index.html
           test -s dist/equipe/index.html
           test -s dist/api.php
