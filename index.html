@@ -240,6 +240,11 @@ details.meetadmin #createMeet{font-size:13px;align-self:center}
 .action-highlight{animation:gebActionHighlight 2s ease-in-out infinite;border-radius:7px}
 #identifySummary.action-highlight{display:list-item;padding:5px 8px}
 @media(prefers-reduced-motion:reduce){.action-highlight{animation:none;outline:2px solid #c89739;outline-offset:2px}}
+.install-reminder{padding:7px 14px;border-bottom:1px solid #e9e3da}
+.install-reminder summary{cursor:pointer;display:list-item;list-style-position:inside;font-size:13px;font-weight:600;width:fit-content;padding:4px 8px}
+.install-details{padding:8px 2px 4px;font-size:14px}
+.install-details p{font-size:13px;margin:5px 0 9px;max-width:630px}
+.install-details .actions{display:flex;flex-wrap:wrap;gap:8px}
 </style>
 </head>
 <body>
@@ -285,9 +290,16 @@ details.meetadmin #createMeet{font-size:13px;align-self:center}
    <p id="identifyMsg" class="small" role="status"></p>
   </div>
  </details>
- <section id="installInvite" class="guestinvite onboarding-banner" hidden aria-label="Convite para instalar o aplicativo">
-  <div><strong>Leve o ChatGEB com você</strong><p>Instale o aplicativo para abrir suas conversas diretamente pelo celular ou computador. As notificações dependem de sua permissão.</p><p id="installInstructions" class="small" role="status" aria-live="polite" hidden></p></div>
-  <div class="actions"><button id="installFromInvite" class="navbtn" type="button">Instalar ChatGEB</button><button id="laterInstall" class="navbtn secondary" type="button">Agora não</button><button id="installedAck" class="navbtn secondary" type="button">Já instalei</button></div>
+ <section id="installInvite" class="install-reminder" hidden aria-label="Instalação do aplicativo">
+  <details id="installDetails">
+   <summary id="installSummary">Instalar ChatGEB</summary>
+   <div class="install-details">
+    <strong>Leve o ChatGEB com você</strong>
+    <p>Abra suas conversas diretamente pelo celular ou computador. Os avisos dependem de sua permissão.</p>
+    <p id="installInstructions" class="small" role="status" aria-live="polite" hidden></p>
+    <div class="actions"><button id="installFromInvite" class="navbtn" type="button">Instalar ChatGEB</button><button id="laterInstall" class="navbtn secondary" type="button">Agora não</button><button id="installedAck" class="navbtn secondary" type="button">Já instalei</button></div>
+   </div>
+  </details>
  </section>
  <section id="meetBar" class="meetbar" aria-label="Videochamada Google Meet">
   <div><strong>Videochamada pelo Google Meet</strong><p id="meetStatusText" role="status" aria-live="polite">Você pode pedir uma videochamada à equipe.</p></div>
@@ -816,7 +828,7 @@ function updateOnboarding(){
  const installInvite=$('installInvite');
  const installing=show && !installedOnDevice();
  $('identifySummary').classList.toggle('action-highlight',missing);
- $('installFromInvite').classList.toggle('action-highlight',installing && !state.installPromptDismissed);
+ $('installSummary').classList.toggle('action-highlight',installing && !state.installPromptDismissed);
  $('installChat').classList.toggle('action-highlight',installing && !state.installPromptDismissed);
  installInvite.hidden=!installing;
  installInvite.classList.toggle('compact',state.installPromptDismissed);
@@ -854,7 +866,7 @@ async function installApp(){
 }
 $('installFromInvite').addEventListener('click',installApp);
 $('laterInstall').addEventListener('click',()=>{
- state.installPromptDismissed=true;updateOnboarding();
+ state.installPromptDismissed=true;$('installDetails').open=false;updateOnboarding();
 });
 $('installedAck').addEventListener('click',()=>{
  state.appInstallAcknowledged=true;
