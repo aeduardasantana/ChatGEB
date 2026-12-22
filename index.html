@@ -236,6 +236,10 @@ details.meetadmin summary{cursor:pointer;font-size:13px;list-style-position:insi
 details.meetadmin.meet-waiting{background:#fff4d8;border-color:#d8b66b}
 details.meetadmin #adminMeetText{font-size:13px;margin:8px 0}
 details.meetadmin #createMeet{font-size:13px;align-self:center}
+@keyframes gebActionHighlight{0%,100%{box-shadow:0 0 0 2px #c89739;background-color:#fff5d9;color:#20252b}50%{box-shadow:0 0 0 4px #e6bf63;background-color:#ffe29b;color:#20252b}}
+.action-highlight{animation:gebActionHighlight 2s ease-in-out infinite;border-radius:7px}
+#identifySummary.action-highlight{display:list-item;padding:5px 8px}
+@media(prefers-reduced-motion:reduce){.action-highlight{animation:none;outline:2px solid #c89739;outline-offset:2px}}
 </style>
 </head>
 <body>
@@ -281,7 +285,7 @@ details.meetadmin #createMeet{font-size:13px;align-self:center}
    <p id="identifyMsg" class="small" role="status"></p>
   </div>
  </details>
- <section id="installInvite" class="guestinvite onboarding-banner attention" hidden aria-label="Convite para instalar o aplicativo">
+ <section id="installInvite" class="guestinvite onboarding-banner" hidden aria-label="Convite para instalar o aplicativo">
   <div><strong>Leve o ChatGEB com você</strong><p>Instale o aplicativo para abrir suas conversas diretamente pelo celular ou computador. As notificações dependem de sua permissão.</p><p id="installInstructions" class="small" role="status" aria-live="polite" hidden></p></div>
   <div class="actions"><button id="installFromInvite" class="navbtn" type="button">Instalar ChatGEB</button><button id="laterInstall" class="navbtn secondary" type="button">Agora não</button><button id="installedAck" class="navbtn secondary" type="button">Já instalei</button></div>
  </section>
@@ -810,7 +814,10 @@ function updateOnboarding(){
  const show=state.view==='chatView' && !!state.channel;
  const missing=show && !profileReady();
  const installInvite=$('installInvite');
- const installing=show && !missing && !installedOnDevice();
+ const installing=show && !installedOnDevice();
+ $('identifySummary').classList.toggle('action-highlight',missing);
+ $('installFromInvite').classList.toggle('action-highlight',installing && !state.installPromptDismissed);
+ $('installChat').classList.toggle('action-highlight',installing && !state.installPromptDismissed);
  installInvite.hidden=!installing;
  installInvite.classList.toggle('compact',state.installPromptDismissed);
  $('installChat').hidden=!installing || !installPrompt;
