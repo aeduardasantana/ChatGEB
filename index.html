@@ -1223,10 +1223,15 @@ async function loadThreads(){
  if(!visible.length){const p=document.createElement('p');p.textContent='Nenhuma conversa recebida ainda.';list.append(p);return;}
  for(const t of visible){
   const btn=document.createElement('button');btn.type='button';btn.dataset.thread=t.id;btn.className='threadbtn'+(t.id===state.selectedThread?' active':'');
+  if(t.id===state.selectedThread){
+   state.selectedContactName=t.contactName||(t.identityVerified?(t.name||'Usuário'):'Anônimo');
+   $('adminTitle').textContent=(CHANNELS[t.channel]||'Atendimento geral')+' · '+(t.name||'Anônimo');
+  }
   const title=document.createElement('strong');title.textContent=(CHANNELS[t.channel]||'Atendimento geral')+' · '+(t.name||'Anônimo');
   const details=document.createElement('span');
-  const contact=[t.contactName?('Nome informado: '+t.contactName):'',t.email?('E-mail: '+t.email):'',t.phone?('Telefone: '+t.phone):'',t.device||'Não identificado'].filter(Boolean);
-  details.textContent=contact.join(' · ')+(t.identityVerified?'':' · Contatos não verificados');
+  const contact=[t.visitorCode&&t.contactName?('Código de visitante #'+t.visitorCode):'',t.email?('E-mail: '+t.email):'',t.phone?('Telefone: '+t.phone):'',t.device||'Não identificado'].filter(Boolean);
+  details.textContent=contact.join(' · ')+(t.identityVerified?'':(contact.length?' · ':'')+'Contatos não verificados');
+  if(t.id===state.selectedThread)$('adminIdentity').textContent=details.textContent;
   const preview=document.createElement('span');preview.textContent=t.meetStatus==='requested'?'📹 Videochamada solicitada — aguardando resposta':(t.preview||'Conversa iniciada');
   const stamp=document.createElement('time');stamp.className='thread-time';stamp.textContent=new Date(t.time*1000).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
   btn.append(title,details,document.createElement('br'),preview,stamp);
