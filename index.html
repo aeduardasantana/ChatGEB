@@ -1180,7 +1180,7 @@ $('leaveChat').addEventListener('click',()=>{
 });
 $('sendForm').addEventListener('submit',async event=>{event.preventDefault();const txt=$('chatText');const msg=txt.value.trim();if(!msg)return;const button=$('sendButton');button.disabled=true;notice('sendMessage','Enviando…');try{const r=await api('chat_send',{channel:state.channel,message:msg});txt.value='';renderMessages('messages',r.messages,'visitor');notice('sendMessage','Mensagem registrada nesta conversa.');}catch(e){notice('sendMessage',e.message,true)}finally{button.disabled=false;txt.focus();}});
 $('logout').addEventListener('click',async()=>{try{if(state.pushSubscribed){try{const reg=await navigator.serviceWorker.getRegistration('./');const sub=reg&&await reg.pushManager.getSubscription();if(sub)await api('push_unsubscribe',{endpoint:sub.endpoint});}catch(_){}}
- await api('logout');const s=await api('status');state.csrf=s.csrf;setAccount(null,false);state.lastMessages='';view('welcomeView');setScreenHash('inicio');}catch(e){notice('sendMessage',e.message,true)}});
+ await api('logout');location.replace('./');}catch(e){notice('sendMessage',e.message,true)}});
 function initGoogle(clientId){
  const container=$('googleButton');container.replaceChildren();
  if(!clientId){notice('googleMsg','Entrada com Google aguardando configuração. Você já pode conversar sem login.');return;}
