@@ -760,16 +760,21 @@ async function loadAdminMeetStatus(){
 async function respondMeet(decision){
  if(!state.selectedThread)return;
  if(decision!=='decline'&&!meetConnected){
-  $('meetConnection').open=true;await loadMeetConnection();$('meetConnection').scrollIntoView({block:'nearest'});
-  notice('replyStatus','Autorize o Google Meet nas configurações da equipe.');return;
+  notice('adminMeetText','Verificando conexão com o Google Meet…');
+  await loadMeetConnection();
+  if(!meetConnected){
+   $('meetConnection').open=true;
+   notice('adminMeetText','Autorize o Google Meet nas configurações da equipe para enviar o convite.',true);return;
+  }
  }
  const button=decision==='invite'?$('inviteMeet'):decision==='accept'?$('approveMeet'):$('declineMeet');
  button.disabled=true;
+ notice('adminMeetText',decision==='decline'?'Respondendo à solicitação…':'Gerando e enviando convite…');
  try{
   await api('admin_meet_reply',{thread:state.selectedThread,decision});
   notice('replyStatus',decision==='decline'?'Solicitação respondida.':'Convite enviado automaticamente.');
   await loadAdminMeetStatus();await loadAdminMessages();await loadThreads();
- }catch(e){notice('replyStatus',e.message,true);if(decision!=='decline'){meetConnected=false;await loadMeetConnection();}}
+ }catch(e){notice('adminMeetText',e.message,true);if(decision!=='decline'){meetConnected=false;await loadMeetConnection();}}
  finally{button.disabled=false;}
 }
 $('inviteMeet').addEventListener('click',()=>respondMeet('invite'));
