@@ -374,7 +374,7 @@ function chat_admin_threads(PDO $db,array $input): never {
       $code=strtoupper(substr((string)$x['id'],0,6));
       return [
         'tags'=>chat_thread_tag_values($db,(string)$x['id']),
-        'id'=>$x['id'],'name'=>$guest?'Visitante #'.$code:($x['full_name']?:$x['email']),
+        'id'=>$x['id'],'name'=>$guest?(trim((string)$x['guest_name'])!==''?trim((string)$x['guest_name']):'Visitante #'.$code):($x['full_name']?:$x['email']),
         'visitorCode'=>$guest?$code:'',
         'contactName'=>$guest?(string)$x['guest_name']:'',
         'email'=>$guest?(string)$x['guest_email']:(string)$x['email'],
