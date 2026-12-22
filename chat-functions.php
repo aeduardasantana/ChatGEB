@@ -291,15 +291,15 @@ function chat_history(PDO $db,array $input): never {
     response(['ok'=>true,'channel'=>$channel,'messages'=>$thread?chat_messages($db,$thread):[],'authenticated'=>!!session_user($db)]);
 }
 function chat_welcome_message(string $channel): string {
-    $messages=[
-      'saude'=>'Olá! Boas-vindas ao GEB Saúde. Sua mensagem foi registrada. A equipe poderá dar continuidade ao atendimento por aqui.',
-      'educacao'=>'Olá! Boas-vindas ao GEB Educação. Sua mensagem foi registrada. Se desejar, informe o curso ou assunto de interesse.',
-      'empresarial'=>'Olá! Boas-vindas ao GEB Empresarial. Sua mensagem foi registrada. Se desejar, conte brevemente sobre a necessidade da sua empresa.',
-      'inclusao'=>'Olá! Boas-vindas ao GEB Inclusão. Sua mensagem foi registrada. Conte como podemos ajudar e informe suas preferências de comunicação, se desejar.',
-      'tecnologia'=>'Olá! Boas-vindas ao GEB Tecnologia. Sua mensagem foi registrada. Se desejar, descreva o projeto ou a necessidade de suporte.',
-      'eduarda'=>'Olá! Boas-vindas ao canal de Eduarda Bispo. Sua mensagem foi registrada. Este é um aviso automático de recebimento. O atendimento continuará por esta conversa.'
+    $names=[
+      'saude'=>'GEB Saúde',
+      'educacao'=>'GEB Educação',
+      'empresarial'=>'GEB Empresarial',
+      'inclusao'=>'GEB Inclusão',
+      'tecnologia'=>'GEB Tecnologia',
+      'eduarda'=>'Eduarda Bispo'
     ];
-    return $messages[$channel]??'';
+    return isset($names[$channel]) ? 'Seja bem-vindo(a) ao canal de atendimento '.$names[$channel].'. Como podemos te ajudar?' : '';
 }
 function chat_send(PDO $db, string $key, array $input, string $privateDir, ?array $attachment=null): never {
     $channel=chat_channel($input['channel']??'');
