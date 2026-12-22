@@ -280,20 +280,30 @@ function save_profile(PDO $pdo,array $input): never {
     response(['ok'=>true,'account'=>session_user($pdo)]);
 }
 try {
+    $startupStage='sqlite_extension';
     if (!extension_loaded('pdo_sqlite')) fail('O servidor não possui o módulo SQLite necessário.',503);
+    $startupStage='private_directory';
     $dir=runtime_private_dir();
+    $startupStage='auth_key';
     $key=secret($dir);
+    $startupStage='database';
     $pdo=db($dir);
+    $startupStage='chat_setup';
     require_once __DIR__ . '/chat-functions.php';
     chat_setup($pdo);
+    $startupStage='push_setup';
     require_once __DIR__ . '/push.php';
     geb_push_setup($pdo);
+    $startupStage='meet_setup';
     require_once __DIR__ . '/meet.php';
     geb_meet_setup($pdo);
+    $startupStage='meet_oauth_setup';
     require_once __DIR__ . '/meet-oauth.php';
     mo_setup($pdo);
+    $startupStage='media_setup';
     require_once __DIR__ . '/media.php';
     media_setup($pdo);
+    $startupStage='request';
     $vapidPublicKey='';
     try { $vapidPublicKey=geb_push_key($dir)['public']; } catch(Throwable $e) { error_log('ChatGEB Web Push indisponível: '.get_class($e)); }
     if (empty($_SESSION['google_nonce'])) $_SESSION['google_nonce']=bin2hex(random_bytes(24));
@@ -346,6 +356,6 @@ try {
       default: fail('Recurso não encontrado.',404);
     }
 } catch (Throwable $e) {
-    error_log('ChatGEB auth backend indisponível: '.get_class($e));
+    error_log('ChatGEB backend indisponível: etapa='.($startupStage??'unknown').' classe='.get_class($e).' codigo='.(string)$e->getCode());
     fail('Serviço de autenticação indisponível. Tente novamente mais tarde.',503);
 }
