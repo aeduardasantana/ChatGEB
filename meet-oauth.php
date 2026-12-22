@@ -34,7 +34,7 @@ function mo_save_token(PDO $db,string $key,array $token): void {
       ON CONFLICT(admin_id) DO UPDATE SET token=excluded.token');
     $q->execute([(string)$_SESSION['user_id'],mo_seal(json_encode($token,JSON_THROW_ON_ERROR),$key)]);
 }
-function mo_http(string $url,?array $data=null,string $bearer='',bool $json=false): array {
+function mo_http(string $url,?array $data=null,string $bearer='',bool $json=false,?array &$diagnostic=null): array {
     $headers=['Accept: application/json'];
     if ($bearer!=='') $headers[]='Authorization: Bearer '.$bearer;
     $options=['method'=>$data===null?'GET':'POST','timeout'=>12,'follow_location'=>0,'ignore_errors'=>true];
@@ -46,6 +46,21 @@ function mo_http(string $url,?array $data=null,string $bearer='',bool $json=fals
     $ctx=stream_context_create(['http'=>$options,'ssl'=>['verify_peer'=>true,'verify_peer_name'=>true]]);
     $raw=@file_get_contents($url,false,$ctx,0,1048577);
     $status=$http_response_header[0]??'';
+    if ($diagnostic !== null) {
+      preg_match('~^HTTP/\S+ (\d{3})~',$status,$match);
+      $diagnostic=['http'=>(int)($match[1]??0),'reason'=>''];
+      if (is_string($raw) && strlen($raw)<=1048576) {
+        $error=json_decode($raw,true)['error']??[];
+        if (is_array($error)) {
+          foreach (($error['details']??[]) as $detail) {
+            if (is_array($detail) && is_string($detail['reason']??null)) {
+              $diagnostic['reason']=$detail['reason']; break;
+            }
+          }
+          if ($diagnostic['reason']==='' && is_string($error['status']??null)) $diagnostic['reason']=$error['status'];
+        }
+      }
+    }
     if (!is_string($raw) || strlen($raw)>1048576 || !preg_match('~^HTTP/\S+ 2\d\d~',$status)) return [];
     $value=json_decode($raw,true);
     return is_array($value)?$value:[];
@@ -119,8 +134,18 @@ function mo_create(PDO $db,string $key): string {
       $token['access_token']=$fresh['access_token'];$token['expires_at']=time()+max(0,(int)($fresh['expires_in']??0));
       mo_save_token($db,$key,$token);
     }
-    $space=mo_http('https://meet.googleapis.com/v2/spaces',[],(string)$token['access_token'],true);
+    $diagnostic=[];
+    $space=mo_http('https://meet.googleapis.com/v2/spaces',[],(string)$token['access_token'],true,$diagnostic);
     $url=geb_meet_valid_link($space['meetingUri']??'');
-    if ($url==='') fail('O Google não criou a reunião. Verifique a conexão e a API Meet no Google Cloud.',502);
+    if ($url==='') {
+      $http=(int)($diagnostic['http']??0);$reason=(string)($diagnostic['reason']??'');
+      if ($reason==='SERVICE_DISABLED' || $reason==='accessNotConfigured')
+        fail('A API Google Meet está desativada no projeto do cliente OAuth. Ative a API no Google Cloud.',502);
+      if ($http===401) fail('O Google recusou a conexão. Reconecte a conta Google Meet.',409);
+      if ($http===403) fail('O Google negou a criação da reunião. Confira a API Meet e as permissões da conta; reconecte o Meet se necessário.',403);
+      if ($http===429) fail('O Google atingiu o limite de solicitações. Tente novamente mais tarde.',429);
+      if ($http===0) fail('A hospedagem não conseguiu acessar a API Google Meet. Verifique a conexão HTTPS do servidor.',502);
+      fail('O Google não retornou um link de reunião válido (HTTP '.$http.'). Tente novamente ou verifique a API Meet.',502);
+    }
     return $url;
 }
