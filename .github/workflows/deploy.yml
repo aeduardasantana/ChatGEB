@@ -47,6 +47,10 @@ jobs:
             new Function(text.slice(start+8,end));
             console.log('JavaScript validado: '+file);
           }
+          const adminPage=fs.readFileSync('index.html','utf8');
+          for(const id of ['installAdmin','campaignForm','campaignPreview','threadTagsForm']){
+            if(!adminPage.includes('id="'+id+'"'))throw new Error('Controle administrativo ausente: '+id);
+          }
           const adminManifest=JSON.parse(fs.readFileSync('manifest-admin.webmanifest','utf8'));
           if(!adminManifest.start_url.includes('acesso=equipe'))throw new Error('Entrada administrativa inválida');
           const manifest=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));
