@@ -80,6 +80,24 @@ function chat_certs(string $privateDir): array {
     @chmod($cache, 0600);
     return $value;
 }
+function chat_google_issue_nonce(): string {
+    $now=time();
+    $pending=$_SESSION['google_pending_nonces']??[];
+    if(!is_array($pending))$pending=[];
+    foreach($pending as $n=>$expires)if((int)$expires<$now)unset($pending[$n]);
+    while(count($pending)>=20)array_shift($pending);
+    $nonce=bin2hex(random_bytes(24));
+    $pending[$nonce]=$now+3600;
+    $_SESSION['google_pending_nonces']=$pending;
+    return $nonce;
+}
+function chat_google_nonce_valid(string $nonce): bool {
+    if(!preg_match('/^[a-f0-9]{48}$/D',$nonce))return false;
+    $pending=$_SESSION['google_pending_nonces']??[];
+    if(is_array($pending) && (int)($pending[$nonce]??0)>=time())return true;
+    $legacy=(string)($_SESSION['google_nonce']??'');
+    return $legacy!=='' && hash_equals($legacy,$nonce);
+}
 function chat_verify_google(string $token, string $privateDir): array {
     $clientId = chat_google_id();
     if ($clientId==='') fail('O acesso Google ainda não foi configurado.', 503);
@@ -101,16 +119,15 @@ function chat_verify_google(string $token, string $privateDir): array {
     $sub=(string)($payload['sub']??'');
     $verified=$payload['email_verified']??false;
     $nonce=(string)($payload['nonce']??'');
-    $expectedNonce=(string)($_SESSION['google_nonce']??'');
+    if(!chat_google_nonce_valid($nonce))fail('A sessão de login expirou. Atualize a página e entre novamente.',401);
     if (!in_array($iss,['accounts.google.com','https://accounts.google.com'],true) ||
         !is_string($aud) || $aud!==$clientId ||
         (int)($payload['exp']??0)<=$now || (int)($payload['iat']??0)>$now+90 ||
-        $expectedNonce==='' || !hash_equals($expectedNonce,$nonce) ||
         !in_array($verified,[true,'true',1],true) ||
         strlen($sub)<5 || strlen($sub)>200 || !filter_var($email,FILTER_VALIDATE_EMAIL)) {
         fail('A conta Google não pôde ser confirmada.',401);
     }
-    return ['sub'=>$sub,'email'=>$email,'name'=>trim((string)($payload['name']??''))];
+    return ['sub'=>$sub,'email'=>$email,'nonce'=>$nonce,'name'=>trim((string)($payload['name']??''))];
 }
 function chat_merge_guest(PDO $db, string $accountId): void {
     $guest=(string)($_SESSION['guest_chat_id']??'');
@@ -175,7 +192,8 @@ function chat_google_login(PDO $db, string $privateDir, array $input): never {
     $_SESSION['auth_until']=time()+43200;
     $_SESSION['csrf']=bin2hex(random_bytes(24));
     $_SESSION['google_verified']=true;
-    $_SESSION['google_nonce']=bin2hex(random_bytes(24));
+    unset($_SESSION['google_pending_nonces'][$google['nonce']]);
+    unset($_SESSION['google_nonce']);
     $account=session_user($db);
     response(['ok'=>true,'csrf'=>csrf_token(),'account'=>$account,'isAdmin'=>chat_is_admin($account)]);
 }
