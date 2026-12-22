@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#20252b">
 <link rel="manifest" href="./manifest.webmanifest">
+
 <link rel="icon" type="image/svg+xml" href="./icon-geb.svg">
 <meta name="description" content="ChatGEB: atendimento geral acessível, com conversa como visitante ou entrada por conta Google.">
 <title>ChatGEB | Atendimento GEB</title>
@@ -270,6 +271,12 @@ details.meetadmin #createMeet{font-size:13px;align-self:center}
 #sendForm .media-tools #meetLauncher:hover{background:#343b43;color:#fff}
 #chatView #installChat.action-highlight{animation:gebActionHighlight 2s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){#chatView #installChat.action-highlight{animation:none;outline:2px solid #c89739;outline-offset:2px}}
+.admin-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.admin-campaign{border:1px solid #d9d2c7;border-radius:12px;padding:14px;margin:12px 0;background:#fff}
+.admin-campaign summary{cursor:pointer;font-weight:750}
+.admin-campaign form,.admin-campaign .stack{margin-top:12px}
+.admin-campaign input,.admin-campaign select,.admin-campaign textarea,.thread-tags input{font:inherit;border:1px solid #bcb3a8;border-radius:8px;padding:9px;max-width:100%;min-height:40px}
+.thread-tags{padding:10px 14px;background:#f8f5ee}
 </style>
 </head>
 <body>
@@ -330,7 +337,20 @@ details.meetadmin #createMeet{font-size:13px;align-self:center}
  </dialog>
 </section>
 <section id="profileView" class="profilebox" hidden><button id="backProfile" type="button" class="navbtn">← Voltar à conversa</button><div class="panel" style="margin-top:16px"><h2>Meu cadastro</h2><p id="profileEmail" class="small"></p><form id="profileForm" class="stack"><label class="field">Nome completo<input id="fullName" autocomplete="name" maxlength="120" required></label><div class="formgrid"><label class="field">DDI<input id="ddi" type="tel" value="+55" required></label><label class="field">DDD<input id="ddd" inputmode="numeric" required placeholder="62"></label><label class="field">WhatsApp<input id="number" type="tel" inputmode="tel" required></label></div><label class="field">Data de nascimento<input id="birthDate" type="date" required></label><label class="checkbox"><input id="birthdayOptIn" type="checkbox">Quero receber felicitações de aniversário quando o recurso estiver disponível.</label><button class="choice" type="submit">Salvar meus dados</button><p id="profileStatus" class="small" role="status" aria-live="polite"></p></form></div></section>
-<section id="adminView" hidden><div class="actions" style="margin-bottom:16px"><button id="backAdmin" type="button" class="navbtn">← Atendimento público</button></div><h1 style="font-size:30px">Caixa de atendimento</h1><p>Mensagens recebidas pelos canais do Grupo Eduarda Bispo. Somente contas autorizadas podem visualizar e responder.</p><details id="meetConnection" class="meetadmin">
+<dialog id="adminInstallDialog" class="meet-dialog"><div class="meet-dialog-head"><strong>Instalar administração</strong><button id="closeAdminInstall" type="button" class="navbtn">Fechar</button></div><p>Adicione a Caixa de atendimento à tela inicial para acessar a administração.</p><p id="adminInstallHelp" role="status"></p><div class="actions"><button id="adminInstallNative" type="button" hidden>Instalar administração</button></div></dialog>
+<section id="adminView" hidden><div class="actions" style="margin-bottom:16px"><button id="backAdmin" type="button" class="navbtn">← Atendimento público</button></div><h1 style="font-size:30px">Caixa de atendimento</h1>
+<div class="admin-tools"><button id="installAdmin" class="navbtn" type="button">Instalar administração</button><button id="openCampaign" class="navbtn" type="button" aria-controls="campaignBox">Mensagens em massa</button></div>
+<details id="campaignBox" class="admin-campaign">
+ <summary>Envio de mensagens em massa</summary>
+ <p class="small">Selecione a área e, se desejar, um marcador. O envio ocorre nas conversas existentes do ChatGEB. Confira se os destinatários esperam receber esta comunicação.</p>
+ <form id="campaignForm" class="stack">
+ <label class="field">Área<select id="campaignChannel"><option value="">Todas as áreas</option><option value="saude">GEB Saúde</option><option value="educacao">GEB Educação</option><option value="empresarial">GEB Empresarial</option><option value="inclusao">GEB Inclusão</option><option value="tecnologia">GEB Tecnologia</option><option value="eduarda">Eduarda Bispo</option></select></label>
+ <label class="field">Marcador<select id="campaignTag"><option value="">Todos os marcadores</option></select></label>
+ <label class="field">Mensagem<textarea id="campaignMessage" maxlength="1500" rows="4" required placeholder="Escreva a mensagem para o público selecionado"></textarea></label>
+ <div class="actions"><button id="campaignPreview" type="button" class="navbtn">Consultar destinatários</button><button id="campaignSend" type="submit" disabled>Confirmar e enviar</button><button id="campaignPause" type="button" class="navbtn" hidden>Pausar</button><button id="campaignResume" type="button" class="navbtn" hidden>Retomar envio</button></div>
+ <p id="campaignStatus" role="status" aria-live="polite" class="small"></p>
+ </form>
+</details><p>Mensagens recebidas pelos canais do Grupo Eduarda Bispo. Somente contas autorizadas podem visualizar e responder.</p><details id="meetConnection" class="meetadmin">
  <summary>Conexão Google Meet <span id="meetConnectionBadge"></span></summary>
  <p id="meetConnectionStatus" role="status"></p>
  <div id="meetConfigFields" hidden>
@@ -340,7 +360,7 @@ details.meetadmin #createMeet{font-size:13px;align-self:center}
  </div>
  <a id="connectMeet" href="./api.php?action=meet_connect" hidden>Autorizar Google Meet</a>
  </details>
- <div class="admin-filter"><label for="adminChannelFilter">Filtrar por área</label><select id="adminChannelFilter"><option value="">Todas as áreas</option><option value="saude">GEB Saúde</option><option value="educacao">GEB Educação</option><option value="empresarial">GEB Empresarial</option><option value="inclusao">GEB Inclusão</option><option value="tecnologia">GEB Tecnologia</option><option value="eduarda">Eduarda Bispo</option><option value="institucional">Atendimento geral — histórico anterior</option></select></div><div class="split"><div id="adminList" class="listbox"><p class="small">Carregando conversas…</p></div><div class="chat" style="min-height:520px"><div class="chathead"><div><h2 id="adminTitle" style="margin:0">Escolha uma conversa</h2><p id="adminIdentity" class="small" style="margin:5px 0 0"></p></div></div><details id="adminMeetBox" class="meetadmin" hidden>
+ <div class="admin-filter"><label for="adminChannelFilter">Filtrar por área</label><select id="adminChannelFilter"><option value="">Todas as áreas</option><option value="saude">GEB Saúde</option><option value="educacao">GEB Educação</option><option value="empresarial">GEB Empresarial</option><option value="inclusao">GEB Inclusão</option><option value="tecnologia">GEB Tecnologia</option><option value="eduarda">Eduarda Bispo</option><option value="institucional">Atendimento geral — histórico anterior</option></select></div><div class="split"><div id="adminList" class="listbox"><p class="small">Carregando conversas…</p></div><div class="chat" style="min-height:520px"><form id="threadTagsForm" class="thread-tags" hidden><label for="threadTags">Marcadores da conversa</label><div class="actions"><input id="threadTags" maxlength="400" placeholder="Ex.: aluno, retorno"><button type="submit" class="navbtn">Salvar marcadores</button></div><p class="small" id="threadTagsStatus" role="status">Separe os marcadores por vírgulas.</p></form><div class="chathead"><div><h2 id="adminTitle" style="margin:0">Escolha uma conversa</h2><p id="adminIdentity" class="small" style="margin:5px 0 0"></p></div></div><details id="adminMeetBox" class="meetadmin" hidden>
   <summary><strong>Videochamada</strong> <span id="adminMeetBadge"></span></summary>
   <p id="adminMeetText" role="status" aria-live="polite"></p>
   <div class="actions"><button id="inviteMeet" type="button" hidden>Gerar e enviar convite</button><button id="approveMeet" type="button" hidden>Aceitar e gerar link</button><button id="declineMeet" type="button" class="secondary" hidden>Não aceitar agora</button></div>
@@ -356,6 +376,7 @@ details.meetadmin #createMeet{font-size:13px;align-self:center}
 const CHANNELS={saude:'GEB Saúde',educacao:'GEB Educação',empresarial:'GEB Empresarial',inclusao:'GEB Inclusão',tecnologia:'GEB Tecnologia',eduarda:'Eduarda Bispo',institucional:'Atendimento geral (histórico anterior)'};
 const BLOG_CAT={saude:'Saúde',educacao:'Educação',empresarial:'Empresarial',inclusao:'Inclusão',tecnologia:'Tecnologia',eduarda:'Desenvolvimento'};
 const staffMode=new URLSearchParams(location.search).get('acesso')==='equipe';
+if(staffMode)document.querySelector('link[rel="manifest"]').href='./manifest-admin.webmanifest';
 const sourceParam=new URLSearchParams(location.search).get('canal')||'';
 const initialChannel=Object.hasOwn(CHANNELS,sourceParam)&&sourceParam!=='institucional'?sourceParam:'';
 const state={csrf:'',account:null,isAdmin:false,clientId:'',googleNonce:'',view:'welcomeView',selectedThread:'',lastMessages:'',lastAdminMessages:'',ready:false,guest:null,guestPromptDismissed:false,installPromptDismissed:false,appInstallAcknowledged:false,guestCode:'',vapidPublicKey:'',notificationsEnabled:false,pushSubscribed:false,chatSeen:null,adminSeen:null,channel:initialChannel,adminFilter:'',selectedContactName:'',selectedChannel:'',blogArticles:null,meetSeen:{},adminMeetSeen:null,meetState:null};
@@ -845,6 +866,94 @@ async function loadChat(){
  await loadMeet();
 }
 
+
+/* Administração: instalação e envio por área/marcador. */
+$('installAdmin').addEventListener('click',()=>{
+ if(window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone===true){
+  $('adminInstallHelp').textContent='A administração já está aberta como aplicativo.';
+  $('adminInstallNative').hidden=true;
+ }else{
+  const agent=navigator.userAgent||'';
+  $('adminInstallHelp').textContent=installPrompt?'Toque em Instalar administração para continuar.':/iPhone|iPad|iPod/i.test(agent)?'No Safari, toque em Compartilhar e Adicionar à Tela de Início.':'No menu do navegador, procure Instalar aplicativo ou Adicionar à tela inicial. Use uma conexão HTTPS segura.';
+  $('adminInstallNative').hidden=!installPrompt;
+ }
+ $('adminInstallDialog').showModal();
+});
+$('closeAdminInstall').addEventListener('click',()=>$('adminInstallDialog').close());
+$('adminInstallNative').addEventListener('click',async()=>{
+ if(!installPrompt)return;
+ const prompt=installPrompt;
+ try{await prompt.prompt();await prompt.userChoice;installPrompt=null;$('adminInstallDialog').close();}
+ catch(_){installPrompt=null;$('adminInstallHelp').textContent='Use a opção Instalar aplicativo no menu do navegador.';$('adminInstallNative').hidden=true;}
+});
+$('openCampaign').addEventListener('click',()=>{
+ $('campaignBox').open=!$('campaignBox').open;
+ if($('campaignBox').open){$('campaignBox').scrollIntoView({block:'nearest'});refreshCampaignTags().catch(e=>notice('campaignStatus',e.message,true));}
+});
+async function refreshCampaignTags(){
+ const r=await api('admin_campaign_tags');const select=$('campaignTag'),selected=select.value;
+ select.replaceChildren(new Option('Todos os marcadores',''));
+ r.tags.forEach(t=>select.add(new Option(t,t)));select.value=[...select.options].some(o=>o.value===selected)?selected:'';
+}
+$('threadTagsForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!state.selectedThread)return;
+ const tags=$('threadTags').value.split(',').map(t=>t.trim()).filter(Boolean);
+ try{await api('admin_tags',{thread:state.selectedThread,tags});notice('threadTagsStatus','Marcadores salvos.');await refreshCampaignTags();}
+ catch(err){notice('threadTagsStatus',err.message,true);}
+});
+let campaignToken='',campaignId='',campaignRunning=false,campaignPaused=false;
+try{campaignId=sessionStorage.getItem('chatgeb_pending_campaign')||'';}catch(_){}
+function campaignPending(){
+ $('campaignResume').hidden=!campaignId||campaignRunning;
+ $('campaignPause').hidden=!campaignRunning;
+ $('campaignPreview').disabled=campaignRunning;
+ $('campaignSend').disabled=campaignRunning||!campaignToken||!!campaignId;
+}
+campaignPending();
+function invalidateCampaign(){
+ campaignToken='';campaignPending();
+}
+['campaignChannel','campaignTag'].forEach(id=>$(id).addEventListener('change',invalidateCampaign));
+$('campaignPreview').addEventListener('click',async()=>{
+ invalidateCampaign();$('campaignPreview').disabled=true;
+ try{
+  const r=await api('admin_campaign_preview',{channel:$('campaignChannel').value,tag:$('campaignTag').value});
+  campaignToken=r.count?r.token:'';notice('campaignStatus',r.count+' conversa(s) destinatária(s). Confira a mensagem e confirme o envio.');
+ }catch(e){notice('campaignStatus',e.message,true);}
+ finally{campaignPending();}
+});
+async function runCampaign(){
+ if(!campaignId||campaignRunning)return;
+ campaignRunning=true;campaignPaused=false;campaignPending();
+ try{
+  while(!campaignPaused){
+   const r=await api('admin_campaign_step',{campaign:campaignId});
+   notice('campaignStatus','Enviadas '+r.done+' de '+r.total+' mensagens.');
+   if(r.done>=r.total){
+    campaignId='';try{sessionStorage.removeItem('chatgeb_pending_campaign');}catch(_){}
+    notice('campaignStatus','Envio concluído em '+r.total+' conversa(s).');break;
+   }
+  }
+  if(campaignId&&campaignPaused)notice('campaignStatus','Envio pausado. Use Retomar envio para continuar.');
+ }catch(e){notice('campaignStatus',e.message+' Use Retomar envio para continuar.',true);}
+ finally{campaignRunning=false;campaignPending();loadThreads().catch(()=>{});}
+}
+$('campaignPause').addEventListener('click',()=>{campaignPaused=true;});
+$('campaignResume').addEventListener('click',runCampaign);
+$('campaignForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!campaignToken||campaignRunning||campaignId)return;
+ const message=$('campaignMessage').value.trim();if(!message)return;
+ if(!window.confirm('Confirma o envio desta mensagem ao público da prévia?'))return;
+ $('campaignSend').disabled=true;
+ try{
+  const r=await api('admin_campaign_start',{token:campaignToken,message});
+  campaignId=r.campaign;campaignToken='';
+  try{sessionStorage.setItem('chatgeb_pending_campaign',campaignId);}catch(_){}
+  await runCampaign();
+ }catch(err){notice('campaignStatus',err.message,true);}
+ finally{campaignPending();}
+});
+
 function installedOnDevice(){
  const display=window.matchMedia?.('(display-mode: standalone)');
  return !!(display?.matches || navigator.standalone===true || state.appInstallAcknowledged);
@@ -1099,6 +1208,7 @@ async function loadThreads(){
   btn.append(title,details,document.createElement('br'),preview,stamp);
   btn.addEventListener('click',()=>{
    state.selectedThread=t.id;clearNoticeFor(t.channel,t.id);
+   $('threadTagsForm').hidden=false;$('threadTags').value=(t.tags||[]).join(', ');notice('threadTagsStatus','Separe os marcadores por vírgulas.');
    state.selectedChannel=t.channel;
    state.selectedContactName=t.contactName||(t.identityVerified?(t.name||'Usuário'):'Anônimo');
    $('adminTitle').textContent=(CHANNELS[t.channel]||'Atendimento geral')+' · '+(t.name||'Anônimo');
@@ -1120,7 +1230,7 @@ $('showAdmin').addEventListener('click',openStaff);
 $('enterStaff').addEventListener('click',openStaff);
 $('adminChannelFilter').addEventListener('change',()=>{
  state.adminFilter=$('adminChannelFilter').value;
- state.selectedThread='';state.selectedContactName='';state.selectedChannel='';state.lastAdminMessages='';
+ state.selectedThread='';state.selectedContactName='';state.selectedChannel='';state.lastAdminMessages='';$('threadTagsForm').hidden=true;
  $('adminTitle').textContent='Escolha uma conversa';$('adminIdentity').textContent='';
  $('replyText').disabled=true;$('replyButton').disabled=true;
  $('adminMessages').replaceChildren();$('adminMeetBox').hidden=true;loadThreads().catch(e=>notice('replyStatus',e.message,true));
