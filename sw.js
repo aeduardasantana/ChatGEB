@@ -13,8 +13,8 @@ self.addEventListener('message',event=>{
 self.addEventListener('push',event=>{
  event.waitUntil((async()=>{
   const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
-  const active=windows.find(client=>client.visibilityState==='visible' && new URL(client.url).origin===self.location.origin && new URL(client.url).pathname.startsWith(scope().pathname));
-  if(active){active.postMessage({type:'chatgeb:new-message'});}
+  const active=windows.filter(client=>client.visibilityState==='visible' && new URL(client.url).origin===self.location.origin && new URL(client.url).pathname.startsWith(scope().pathname));
+  for(const client of active)client.postMessage({type:'chatgeb:new-message'});
   let channel='',role='chat';
   try{
    const cache=await caches.open(settingsCache);
