@@ -259,6 +259,13 @@ details.meetadmin #createMeet{font-size:13px;align-self:center}
 .meet-dialog .meet-join{background:#1f3d66;color:#fff}
 .composer-shortcuts{display:contents}
 .media-tools #installChat,.media-tools #meetLauncher{background:transparent;color:#41464b;border:1px solid #d9d2c7;border-radius:8px;padding:5px 9px;font-size:12px;min-height:32px}
+#chatView .chathead{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px 12px}
+#chatView .chathead .area-identity{grid-column:1;min-width:0}
+#chatView .chathead #installChat{grid-column:2;grid-row:1;align-self:start;white-space:nowrap;font-size:13px;min-height:36px}
+#chatView .chathead .actions{display:none;grid-column:1/-1}
+#chatView .chathead .actions:has(> :not([hidden])){display:flex}
+#chatView .area-identity select{width:100%;min-width:0;max-width:320px}
+@media(max-width:420px){#chatView .chathead{padding:14px 12px;column-gap:8px}#chatView .chathead h1{font-size:20px}}
 </style>
 </head>
 <body>
@@ -279,7 +286,7 @@ details.meetadmin #createMeet{font-size:13px;align-self:center}
   <div class="panel access-panel"><h2>Como deseja acessar?</h2><div class="cards access-options"><button id="enterGuest" class="choice" type="button">Iniciar conversa</button><button id="enterStaff" class="choice alt" type="button" hidden>Abrir minha caixa de atendimento</button><div class="access-separator"><span>ou</span></div><p class="google-intro">Para acessar seu histórico em outros dispositivos, entre com Google.</p><div id="googleButton" aria-label="Entrar com Google"></div><p id="googleMsg" class="small" role="status" aria-live="polite">Preparando acesso Google…</p></div><p id="welcomeMessage" class="error" role="alert"></p></div>
 </section>
 <section id="chatView" class="chat" hidden aria-label="Conversa ChatGEB">
- <div class="chathead"><div class="area-identity"><h1 id="chatTitle">Conversa</h1><label for="chatChannel">Área de atendimento</label><select id="chatChannel"><option value="saude">GEB Saúde</option><option value="educacao">GEB Educação</option><option value="empresarial">GEB Empresarial</option><option value="inclusao">GEB Inclusão</option><option value="tecnologia">GEB Tecnologia</option><option value="eduarda">Eduarda Bispo</option></select><p id="chatSubtitle">Atendimento do GEB</p></div><div class="actions"><button id="showAdmin" type="button" class="navbtn" hidden>Caixa da equipe <span id="adminUnread" class="flash-dot" hidden aria-label="Nova mensagem"></span></button><button id="logout" type="button" class="navbtn" hidden>Sair da conta</button></div></div>
+ <div class="chathead"><div class="area-identity"><h1 id="chatTitle">Conversa</h1><label for="chatChannel">Área de atendimento</label><select id="chatChannel"><option value="saude">GEB Saúde</option><option value="educacao">GEB Educação</option><option value="empresarial">GEB Empresarial</option><option value="inclusao">GEB Inclusão</option><option value="tecnologia">GEB Tecnologia</option><option value="eduarda">Eduarda Bispo</option></select><p id="chatSubtitle" hidden>Atendimento do GEB</p></div><button id="installChat" type="button" class="navbtn" aria-haspopup="dialog" aria-controls="installDialog" hidden>Instalar</button><div class="actions"><button id="showAdmin" type="button" class="navbtn" hidden>Caixa da equipe <span id="adminUnread" class="flash-dot" hidden aria-label="Nova mensagem"></span></button><button id="logout" type="button" class="navbtn" hidden>Sair da conta</button></div></div>
 
  <details id="identifyOptions">
   <summary id="identifySummary">Identificação opcional</summary>
@@ -311,7 +318,7 @@ details.meetadmin #createMeet{font-size:13px;align-self:center}
   <div class="actions"><button id="installFromInvite" type="button" hidden>Instalar ChatGEB</button><button id="installedAck" type="button">Já instalei</button></div>
  </dialog>
  <div class="messages" id="messages" role="log" aria-live="polite" aria-relevant="additions" aria-label="Mensagens da conversa"><div class="empty">Escreva sua mensagem abaixo para iniciar a conversa.</div></div>
- <form id="sendForm" class="composer"><div class="composer-heading"><label for="chatText">Sua mensagem</label><span class="composer-shortcuts"><button id="meetLauncher" type="button" class="navbtn" aria-haspopup="dialog" aria-controls="meetDialog">Videochamada</button><button id="installChat" type="button" class="navbtn" aria-haspopup="dialog" aria-controls="installDialog" hidden>Instalar</button></span></div><div class="sendline"><textarea id="chatText" maxlength="1500" placeholder="Escreva aqui o que você precisa…" required rows="2"></textarea><button id="sendButton" type="submit">Enviar</button></div><div id="sendMessage" role="status" aria-live="polite" class="small"></div></form>
+ <form id="sendForm" class="composer"><div class="composer-heading"><label for="chatText">Sua mensagem</label><span class="composer-shortcuts"><button id="meetLauncher" type="button" class="navbtn" aria-haspopup="dialog" aria-controls="meetDialog">Videochamada</button></span></div><div class="sendline"><textarea id="chatText" maxlength="1500" placeholder="Escreva aqui o que você precisa…" required rows="2"></textarea><button id="sendButton" type="submit">Enviar</button></div><div id="sendMessage" role="status" aria-live="polite" class="small"></div></form>
  <dialog id="meetDialog" class="meet-dialog" aria-labelledby="meetDialogTitle">
   <div class="meet-dialog-head"><strong id="meetDialogTitle">Videochamada pelo Google Meet</strong><button id="closeMeetDialog" type="button" class="navbtn secondary" aria-label="Fechar janela">Fechar</button></div>
   <p id="meetStatusText" role="status" aria-live="polite">Você pode pedir uma videochamada à equipe.</p>
@@ -1265,7 +1272,7 @@ function setupMediaComposer(formId,textId,role){
 
 }
 setupMediaComposer('sendForm','chatText','chat');
-$('sendForm').querySelector('.media-tools').append($('meetLauncher'),$('installChat'));
+$('sendForm').querySelector('.media-tools').append($('meetLauncher'));
 setupMediaComposer('replyForm','replyText','admin');
 let lastNotificationId=null;
 async function checkAreaNotifications(){
