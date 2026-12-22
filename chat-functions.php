@@ -280,7 +280,7 @@ function chat_thread(PDO $db, bool $create, string $channel): ?string {
 function chat_messages(PDO $db, string $thread): array {
     $q=$db->prepare('SELECT m.id,m.sender,m.body,m.created_at,a.id attachment_id,a.name attachment_name,a.mime attachment_mime,a.size attachment_size,a.credit attachment_credit
         FROM chat_messages m LEFT JOIN chat_attachments a ON a.message_id=m.id
-        WHERE m.thread_id=? ORDER BY m.created_at DESC,m.id DESC LIMIT 150');
+        WHERE m.thread_id=? ORDER BY m.created_at DESC,m.rowid DESC LIMIT 150');
     $q->execute([$thread]);
     return array_map(static fn($x)=>['id'=>$x['id'],'sender'=>$x['sender'],'body'=>$x['body'],'time'=>(int)$x['created_at'],
       'attachment'=>$x['attachment_id']?['id'=>$x['attachment_id'],'name'=>$x['attachment_name'],'mime'=>$x['attachment_mime'],'size'=>(int)$x['attachment_size'],'credit'=>$x['attachment_credit']]:null],array_reverse($q->fetchAll()));
@@ -289,6 +289,17 @@ function chat_history(PDO $db,array $input): never {
     $channel=chat_channel($input['channel']??'');
     $thread=chat_thread($db,false,$channel);
     response(['ok'=>true,'channel'=>$channel,'messages'=>$thread?chat_messages($db,$thread):[],'authenticated'=>!!session_user($db)]);
+}
+function chat_welcome_message(string $channel): string {
+    $messages=[
+      'saude'=>'Olá! Boas-vindas ao GEB Saúde. Sua mensagem foi registrada. A equipe poderá dar continuidade ao atendimento por aqui.',
+      'educacao'=>'Olá! Boas-vindas ao GEB Educação. Sua mensagem foi registrada. Se desejar, informe o curso ou assunto de interesse.',
+      'empresarial'=>'Olá! Boas-vindas ao GEB Empresarial. Sua mensagem foi registrada. Se desejar, conte brevemente sobre a necessidade da sua empresa.',
+      'inclusao'=>'Olá! Boas-vindas ao GEB Inclusão. Sua mensagem foi registrada. Conte como podemos ajudar e informe suas preferências de comunicação, se desejar.',
+      'tecnologia'=>'Olá! Boas-vindas ao GEB Tecnologia. Sua mensagem foi registrada. Se desejar, descreva o projeto ou a necessidade de suporte.',
+      'eduarda'=>'Olá! Boas-vindas ao canal de Eduarda Bispo. Sua mensagem foi registrada. Este é um aviso automático de recebimento. O atendimento continuará por esta conversa.'
+    ];
+    return $messages[$channel]??'';
 }
 function chat_send(PDO $db, string $key, array $input, string $privateDir, ?array $attachment=null): never {
     $channel=chat_channel($input['channel']??'');
@@ -313,10 +324,20 @@ function chat_send(PDO $db, string $key, array $input, string $privateDir, ?arra
         if ((int)$q->fetchColumn()>=250) { $db->rollBack(); fail('Limite diário de mensagens neste acesso alcançado.',429); }
         $thread=chat_thread($db,true,$channel);
         $db->prepare('INSERT INTO chat_limits(owner_hash,ip_hash,created_at) VALUES(?,?,?)')->execute([$hash,$ipHash,$now]);
+        $first=$db->prepare('SELECT 1 FROM chat_messages WHERE thread_id=? AND sender="visitor" LIMIT 1');
+        $first->execute([$thread]);
+        $isFirst=!$first->fetchColumn();
         $messageId=bin2hex(random_bytes(16));
         $db->prepare('INSERT INTO chat_messages(id,thread_id,sender,body,created_at) VALUES(?, ?,"visitor",?,?)')
           ->execute([$messageId,$thread,$body,$now]);
         if ($attachment) media_attach($db,$messageId,$attachment);
+        if ($isFirst) {
+            $welcome=chat_welcome_message($channel);
+            if ($welcome!=='') {
+                $db->prepare('INSERT INTO chat_messages(id,thread_id,sender,body,created_at) VALUES(?,?,"automatic",?,?)')
+                   ->execute([bin2hex(random_bytes(16)),$thread,$welcome,$now]);
+            }
+        }
         $db->prepare('UPDATE chat_threads SET updated_at=?,device_type=? WHERE id=?')->execute([$now,chat_device_type(),$thread]);
         $db->commit();
     } catch(Throwable $e) {
@@ -336,9 +357,9 @@ function chat_admin_threads(PDO $db,array $input): never {
     if($selected!=='')chat_channel($selected);
     $rows=$db->query('SELECT t.id,t.owner_type,t.channel,t.updated_at,
         t.guest_name,t.guest_email,t.guest_phone,t.device_type,
-        (SELECT m.body FROM chat_messages m WHERE m.thread_id=t.id ORDER BY m.created_at DESC,m.id DESC LIMIT 1) last_message,
-        (SELECT m.id FROM chat_messages m WHERE m.thread_id=t.id ORDER BY m.created_at DESC,m.id DESC LIMIT 1) last_id,
-        (SELECT m.sender FROM chat_messages m WHERE m.thread_id=t.id ORDER BY m.created_at DESC,m.id DESC LIMIT 1) last_sender,
+        (SELECT m.body FROM chat_messages m WHERE m.thread_id=t.id AND m.sender!="automatic" ORDER BY m.created_at DESC,m.rowid DESC LIMIT 1) last_message,
+        (SELECT m.id FROM chat_messages m WHERE m.thread_id=t.id AND m.sender!="automatic" ORDER BY m.created_at DESC,m.rowid DESC LIMIT 1) last_id,
+        (SELECT m.sender FROM chat_messages m WHERE m.thread_id=t.id AND m.sender!="automatic" ORDER BY m.created_at DESC,m.rowid DESC LIMIT 1) last_sender,
         (SELECT c.status FROM chat_meet_requests c WHERE c.thread_id=t.id) meet_status,
         (SELECT c.updated_at FROM chat_meet_requests c WHERE c.thread_id=t.id) meet_at,
         a.full_name,a.email FROM chat_threads t
@@ -396,12 +417,12 @@ function chat_notification_channel(PDO $db, bool $admin): array {
     if ($admin) {
         if (!chat_is_admin(session_user($db))) return [];
         $q=$db->query('SELECT t.channel,m.id FROM chat_messages m JOIN chat_threads t ON t.id=m.thread_id
-            WHERE m.sender="visitor" ORDER BY m.created_at DESC,m.id DESC LIMIT 1');
+            WHERE m.sender="visitor" ORDER BY m.created_at DESC,m.rowid DESC LIMIT 1');
     } else {
         [$type,$owner]=chat_owner($db);
         $q=$db->prepare('SELECT t.channel,m.id FROM chat_messages m JOIN chat_threads t ON t.id=m.thread_id
             WHERE t.owner_type=? AND t.owner_key=? AND m.sender="operator"
-            ORDER BY m.created_at DESC,m.id DESC LIMIT 1');
+            ORDER BY m.created_at DESC,m.rowid DESC LIMIT 1');
         $q->execute([$type,$owner]);
     }
     $row=$q->fetch();
