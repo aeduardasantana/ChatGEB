@@ -470,7 +470,7 @@ function renderMessages(target,messages,mineSender){
   const b=document.createElement('div');b.className='bubble'+(m.sender===mineSender?' mine':'')+(m.sender==='system'?' system':'');
   const by=document.createElement('span');by.className='by';
   const person=target==='adminMessages'?(state.selectedContactName||'Anônimo'):state.account?(state.account.fullName||state.account.email||'Você'):(state.guest?.name||'Anônimo');
-  by.textContent=m.sender==='operator'?(CHANNELS[target==='adminMessages'?state.selectedChannel:state.channel]||'Atendimento GEB'):m.sender==='visitor'?person:'Aviso';
+  by.textContent=m.sender==='automatic'?'Boas-vindas automáticas':m.sender==='operator'?(CHANNELS[target==='adminMessages'?state.selectedChannel:state.channel]||'Atendimento GEB'):m.sender==='visitor'?person:'Aviso';
   b.append(by);
   if(m.attachment){
    const a=m.attachment,url='./api.php?action=attachment&id='+encodeURIComponent(a.id);
@@ -861,7 +861,7 @@ async function loadChat(){
  const requested=state.channel;
  const res=await api('chat_history',{channel:requested});
  if(requested!==state.channel||res.channel!==requested)return;
- const incoming=new Set(res.messages.filter(m=>m.sender==='operator').map(m=>m.id));
+ const incoming=new Set(res.messages.filter(m=>m.sender==='operator'||m.sender==='automatic').map(m=>m.id));
  if(state.chatSeen!==null){
    const fresh=[...incoming].filter(id=>!state.chatSeen.has(id));
    /* Os avisos de todas as áreas são consultados separadamente. */
