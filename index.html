@@ -339,7 +339,8 @@ details.meetadmin #createMeet{font-size:13px;align-self:center}
 <section id="profileView" class="profilebox" hidden><button id="backProfile" type="button" class="navbtn">← Voltar à conversa</button><div class="panel" style="margin-top:16px"><h2>Meu cadastro</h2><p id="profileEmail" class="small"></p><form id="profileForm" class="stack"><label class="field">Nome completo<input id="fullName" autocomplete="name" maxlength="120" required></label><div class="formgrid"><label class="field">DDI<input id="ddi" type="tel" value="+55" required></label><label class="field">DDD<input id="ddd" inputmode="numeric" required placeholder="62"></label><label class="field">WhatsApp<input id="number" type="tel" inputmode="tel" required></label></div><label class="field">Data de nascimento<input id="birthDate" type="date" required></label><label class="checkbox"><input id="birthdayOptIn" type="checkbox">Quero receber felicitações de aniversário quando o recurso estiver disponível.</label><button class="choice" type="submit">Salvar meus dados</button><p id="profileStatus" class="small" role="status" aria-live="polite"></p></form></div></section>
 <dialog id="adminInstallDialog" class="meet-dialog"><div class="meet-dialog-head"><strong>Instalar administração</strong><button id="closeAdminInstall" type="button" class="navbtn">Fechar</button></div><p>Adicione a Caixa de atendimento à tela inicial para acessar a administração.</p><p id="adminInstallHelp" role="status"></p><div class="actions"><button id="adminInstallNative" type="button" hidden>Instalar administração</button></div></dialog>
 <section id="adminView" hidden><div class="actions" style="margin-bottom:16px"><button id="backAdmin" type="button" class="navbtn">← Atendimento público</button></div><h1 style="font-size:30px">Caixa de atendimento</h1>
-<div class="admin-tools"><button id="installAdmin" class="navbtn" type="button">Instalar administração</button><button id="openCampaign" class="navbtn" type="button" aria-controls="campaignBox">Mensagens em massa</button></div>
+<div class="admin-tools"><button id="testAdminPush" class="navbtn" type="button">Ativar ou testar avisos</button><button id="installAdmin" class="navbtn" type="button">Instalar administração</button><button id="openCampaign" class="navbtn" type="button" aria-controls="campaignBox">Mensagens em massa</button></div>
+<p id="adminPushStatus" class="small" role="status" aria-live="polite"></p>
 <details id="campaignBox" class="admin-campaign">
  <summary>Envio de mensagens em massa</summary>
  <p class="small">Selecione a área e, se desejar, um marcador. O envio ocorre nas conversas existentes do ChatGEB. Confira se os destinatários esperam receber esta comunicação.</p>
@@ -622,11 +623,12 @@ function publicKeyBytes(s){
  return Uint8Array.from(x,c=>c.charCodeAt(0));
 }
 async function pushSubscribe(){
- if (!state.vapidPublicKey || !('serviceWorker' in navigator) ||
+ if (!window.isSecureContext || !state.vapidPublicKey || !('serviceWorker' in navigator) ||
      !('PushManager' in window) || !('Notification' in window) || Notification.permission!=='granted'){
    state.pushSubscribed=false;return false;
  }
- const reg=await navigator.serviceWorker.register('./sw.js',{scope:'./'});
+ await navigator.serviceWorker.register('./sw.js',{scope:'./'});
+ const reg=await navigator.serviceWorker.ready;
  let subscription=await reg.pushManager.getSubscription();
  if(!subscription){
    subscription=await reg.pushManager.subscribe({
@@ -634,8 +636,8 @@ async function pushSubscribe(){
      applicationServerKey:publicKeyBytes(state.vapidPublicKey)
    });
  }
- await api('push_subscribe',{role:state.isAdmin&&staffMode?'admin':'chat',endpoint:subscription.endpoint});
- reg.active?.postMessage({type:'chatgeb:notification-role',role:state.isAdmin&&staffMode?'admin':'chat'});
+ await api('push_subscribe',{role:state.isAdmin?'admin':'chat',endpoint:subscription.endpoint});
+ reg.active?.postMessage({type:'chatgeb:notification-role',role:state.isAdmin?'admin':'chat'});
  state.pushSubscribed=true;return true;
 }
 async function disableNotifications(){
@@ -867,6 +869,25 @@ async function loadChat(){
 }
 
 
+/* Verificação de avisos da administração neste dispositivo. */
+$('testAdminPush').addEventListener('click',async()=>{
+ const button=$('testAdminPush');button.disabled=true;
+ try{
+  if(!window.isSecureContext)throw new Error('Conexão não segura. Corrija o HTTPS antes de ativar notificações.');
+  if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window))throw new Error('Este navegador não oferece notificações push.');
+  const permission=await Notification.requestPermission();
+  if(permission!=='granted')throw new Error('Permita notificações nas configurações do site para continuar.');
+  if(!state.isAdmin)throw new Error('Entre com a conta autorizada da administração.');
+  if(!await pushSubscribe())throw new Error('Não foi possível registrar as notificações neste dispositivo.');
+  state.notificationsEnabled=true;saveAlerts(true);setAlertButton();unlockSound();
+  const reg=await navigator.serviceWorker.getRegistration('./');
+  const sub=reg&&await reg.pushManager.getSubscription();
+  if(!sub)throw new Error('Inscrição de notificações não encontrada.');
+  await api('push_admin_test',{endpoint:sub.endpoint});
+  notice('adminPushStatus','Teste enviado ao serviço de notificações. Confira o aviso do sistema.');
+ }catch(e){notice('adminPushStatus',e.message,true);}
+ finally{button.disabled=false;}
+});
 /* Administração: instalação e envio por área/marcador. */
 $('installAdmin').addEventListener('click',()=>{
  if(window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone===true){
@@ -1184,7 +1205,7 @@ async function loadThreads(){
  const data=await api('admin_threads');const list=$('adminList');list.replaceChildren();
  const current=new Map(data.threads.map(t=>[t.id,t.lastId]));
  if(state.adminSeen!==null){
-   const fresh=data.threads.filter(t=>t.lastSender==='visitor' && t.lastId && state.adminSeen.get(t.id)!==t.lastId && (state.view!=='adminView'||t.id!==state.selectedThread));
+   const fresh=data.threads.filter(t=>t.lastSender==='visitor' && t.lastId && state.adminSeen.get(t.id)!==t.lastId);
    if(fresh.length){const t=fresh[0];toastNewMessage(fresh.length===1?'Nova mensagem na caixa de atendimento.':fresh.length+' conversas com novas mensagens.',t.channel,true,t.id);}
  }
  state.adminSeen=current;
@@ -1224,6 +1245,7 @@ async function openStaff(){
  if(!state.isAdmin||!staffMode)return;
  $('adminUnread').hidden=true;$('showAdmin').classList.remove('has-unread');
  view('adminView');setScreenHash('equipe');loadMeetConnection();
+ if(!window.isSecureContext)notice('adminPushStatus','Notificações do sistema exigem HTTPS seguro. Verifique o certificado no navegador.',true);
  try{await loadThreads();}catch(e){$('adminList').textContent=e.message;}
 }
 $('showAdmin').addEventListener('click',openStaff);

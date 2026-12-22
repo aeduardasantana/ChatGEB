@@ -14,7 +14,7 @@ self.addEventListener('push',event=>{
  event.waitUntil((async()=>{
   const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
   const active=windows.find(client=>client.visibilityState==='visible' && new URL(client.url).origin===self.location.origin && new URL(client.url).pathname.startsWith(scope().pathname));
-  if(active){active.postMessage({type:'chatgeb:new-message'});return;}
+  if(active){active.postMessage({type:'chatgeb:new-message'});}
   let channel='',role='chat';
   try{
    const cache=await caches.open(settingsCache);

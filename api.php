@@ -340,6 +340,7 @@ try {
       case 'meet_oauth_configure': mo_configure($pdo,$key,$input);
       case 'admin_meet_status': geb_meet_admin_status($pdo,$input);
       case 'admin_meet_reply': geb_meet_admin_reply($pdo,$input,$dir,$key);
+      case 'push_admin_test': geb_push_admin_test($pdo,$dir,$input);
       case 'push_subscribe': geb_push_register($pdo,$input);
       case 'push_unsubscribe': geb_push_unregister($pdo,$input);
       case 'admin_tags': chat_admin_tags($pdo,$input);

@@ -175,3 +175,21 @@ function geb_push_notify(PDO $db,string $privateDir,string $role,string $ownerTy
         error_log('ChatGEB push indisponível: '.get_class($error));
     }
 }
+
+function geb_push_admin_test(PDO $db,string $privateDir,array $input): never {
+    chat_require_admin($db);
+    $endpoint=(string)($input['endpoint']??'');
+    if (!geb_push_valid_endpoint($endpoint)) fail('Inscrição de notificações inválida.',400);
+    $q=$db->prepare('SELECT 1 FROM push_subscriptions WHERE endpoint=? AND role="admin" AND owner_type="account" AND owner_key=?');
+    $q->execute([$endpoint,(string)($_SESSION['user_id']??'')]);
+    if (!$q->fetchColumn()) fail('Ative os avisos da administração neste navegador.',409);
+    if (time()-(int)($_SESSION['push_test_at']??0)<10) fail('Aguarde alguns segundos antes de testar novamente.',429);
+    $_SESSION['push_test_at']=time();
+    $status=geb_push_send_one($endpoint,geb_push_key($privateDir));
+    if ($status===404 || $status===410) {
+        $db->prepare('DELETE FROM push_subscriptions WHERE endpoint=?')->execute([$endpoint]);
+        fail('A inscrição expirou. Ative os avisos novamente.',409);
+    }
+    if ($status<200 || $status>=300) fail('O serviço de notificações recusou o teste (HTTP '.$status.'). Verifique a conexão da hospedagem.',502);
+    response(['ok'=>true]);
+}
