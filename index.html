@@ -623,6 +623,8 @@ function publicKeyBytes(s){
  return Uint8Array.from(x,c=>c.charCodeAt(0));
 }
 async function pushSubscribe(){
+ // A administração usa a inscrição apenas na entrada da equipe.
+ if(state.isAdmin && !staffMode){state.pushSubscribed=false;return false;}
  if (!window.isSecureContext || !state.vapidPublicKey || !('serviceWorker' in navigator) ||
      !('PushManager' in window) || !('Notification' in window) || Notification.permission!=='granted'){
    state.pushSubscribed=false;return false;
@@ -636,8 +638,8 @@ async function pushSubscribe(){
      applicationServerKey:publicKeyBytes(state.vapidPublicKey)
    });
  }
- await api('push_subscribe',{role:state.isAdmin?'admin':'chat',endpoint:subscription.endpoint});
- reg.active?.postMessage({type:'chatgeb:notification-role',role:state.isAdmin?'admin':'chat'});
+ await api('push_subscribe',{role:state.isAdmin&&staffMode?'admin':'chat',endpoint:subscription.endpoint});
+ reg.active?.postMessage({type:'chatgeb:notification-role',role:state.isAdmin&&staffMode?'admin':'chat'});
  state.pushSubscribed=true;return true;
 }
 async function disableNotifications(){
@@ -691,7 +693,7 @@ if('serviceWorker' in navigator){
  navigator.serviceWorker.addEventListener('message',event=>{
    if(event.data?.type==='chatgeb:new-message'){
      if(state.channel && (state.view==='chatView'||state.view==='welcomeView'))loadChat().catch(()=>{});
-     if(state.isAdmin)loadThreads().catch(()=>{});
+     if(state.isAdmin&&staffMode)loadThreads().catch(()=>{});
    }
    if(event.data?.type==='chatgeb:open' && state.csrf){
      // Se o aplicativo abrir sem área, a pessoa escolhe antes de acessar a conversa.
@@ -702,6 +704,7 @@ if('serviceWorker' in navigator){
 }
 async function restoreNotifications(){
  state.notificationsEnabled=storedAlerts();
+ if(staffMode&&!state.isAdmin){setAlertButton();return;}
  if(state.notificationsEnabled && 'Notification' in window && Notification.permission==='granted'){
    try{await pushSubscribe()}catch(_){state.pushSubscribed=false}
  }else if(state.notificationsEnabled && 'Notification' in window && Notification.permission==='denied'){
